@@ -1,0 +1,2356 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-reduce-transparency="false">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>AI 导购可见性助手 · 电商导购评测工作台</title>
+<style>
+  :root {
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 20px;
+    --sp-6: 24px;
+    --sp-8: 32px;
+
+    --r-card: 20px;
+    --r-inner: 12px;
+    --r-sm: 8px;
+    --r-pill: 999px;
+
+    --bg-base: #eef2f6;
+    --card-bg: rgba(255, 255, 255, 0.80);
+    --card-solid: #ffffff;
+    --card-border: rgba(16, 40, 68, 0.075);
+    --card-shadow: 0 1px 2px rgba(15, 28, 46, 0.045), 0 10px 28px -16px rgba(15, 28, 46, 0.11);
+
+    --frosted-bg: rgba(246, 249, 252, 0.72);
+    --frosted-border: rgba(16, 40, 68, 0.08);
+    --glass-btn-bg: rgba(255, 255, 255, 0.48);
+    --glass-btn-hover: rgba(255, 255, 255, 0.72);
+
+    --inner-tint: rgba(16, 46, 78, 0.038);
+    --inner-tint-strong: rgba(16, 46, 78, 0.068);
+    --divider: rgba(16, 40, 68, 0.07);
+
+    --text-1: #141c26;
+    --text-2: #3b4b5e;
+    --text-3: #6c7c8f;
+
+    --sky: #1e6fd9;
+    --sky-soft: rgba(30, 111, 217, 0.10);
+    --jade: #0d8a6a;
+    --jade-soft: rgba(13, 138, 106, 0.10);
+    --amber: #b76e14;
+    --amber-soft: rgba(183, 110, 20, 0.11);
+    --rose: #c43b3b;
+    --rose-soft: rgba(196, 59, 59, 0.10);
+    --slate-tag: rgba(16, 46, 78, 0.065);
+
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.026'/%3E%3C/svg%3E");
+    --font-sans: "Noto Sans SC", "Source Han Sans SC", sans-serif;
+  }
+
+  [data-theme="dark"] {
+    --bg-base: #0b0f15;
+    --card-bg: rgba(255, 255, 255, 0.048);
+    --card-solid: #131922;
+    --card-border: rgba(255, 255, 255, 0.085);
+    --card-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), 0 14px 32px -18px rgba(0, 0, 0, 0.55);
+
+    --frosted-bg: rgba(16, 22, 31, 0.78);
+    --frosted-border: rgba(255, 255, 255, 0.09);
+    --glass-btn-bg: rgba(255, 255, 255, 0.055);
+    --glass-btn-hover: rgba(255, 255, 255, 0.11);
+
+    --inner-tint: rgba(255, 255, 255, 0.04);
+    --inner-tint-strong: rgba(255, 255, 255, 0.075);
+    --divider: rgba(255, 255, 255, 0.08);
+
+    --text-1: #edf2f7;
+    --text-2: #b4c2d3;
+    --text-3: #7f8fa3;
+
+    --sky: #5ea6ff;
+    --sky-soft: rgba(94, 166, 255, 0.15);
+    --jade: #38c99f;
+    --jade-soft: rgba(56, 201, 159, 0.14);
+    --amber: #efb04a;
+    --amber-soft: rgba(239, 176, 74, 0.15);
+    --rose: #f27474;
+    --rose-soft: rgba(242, 116, 116, 0.15);
+    --slate-tag: rgba(255, 255, 255, 0.08);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-1);
+    background-color: var(--bg-base);
+    font-size: 14px;
+    line-height: 1.55;
+    overscroll-behavior: contain;
+  }
+
+  /* Z0 自然天光柔底（极淡天蓝 + 暖象牙 + 海玻璃青，浓度 <= 0.30，叠细纸纹） */
+  body {
+    background-image:
+      var(--grain),
+      radial-gradient(62% 52% at 14% 8%, rgba(164, 205, 245, 0.28) 0%, transparent 72%),
+      radial-gradient(56% 48% at 88% 12%, rgba(250, 236, 214, 0.24) 0%, transparent 70%),
+      radial-gradient(50% 45% at 72% 88%, rgba(154, 218, 212, 0.18) 0%, transparent 72%);
+    background-attachment: fixed;
+  }
+
+  [data-theme="dark"] body {
+    background-image:
+      var(--grain),
+      radial-gradient(58% 48% at 16% 10%, rgba(56, 116, 184, 0.14) 0%, transparent 72%),
+      radial-gradient(50% 44% at 86% 85%, rgba(28, 134, 118, 0.11) 0%, transparent 72%);
+  }
+
+  /* 桌面工作台外壳 */
+  .desktop-workbench {
+    display: flex;
+    min-height: 100dvh;
+    width: 100%;
+  }
+
+  /* Z2 左侧连续标准毛玻璃导航栏（带 2.5% 微噪点，仅导航使用） */
+  .sidebar {
+    width: 236px;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    padding: var(--sp-5) var(--sp-3);
+    display: flex;
+    flex-direction: column;
+    background-color: var(--frosted-bg);
+    background-image: var(--grain);
+    backdrop-filter: blur(36px) saturate(150%);
+    -webkit-backdrop-filter: blur(36px) saturate(150%);
+    border-right: 1px solid var(--frosted-border);
+    user-select: none;
+    overscroll-behavior: contain;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-1) var(--sp-2) var(--sp-4);
+    margin-bottom: var(--sp-2);
+    border-bottom: 1px solid var(--divider);
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, rgba(30, 111, 217, 0.14), rgba(13, 138, 106, 0.14));
+    border: 1px solid rgba(30, 111, 217, 0.20);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sky);
+    flex-shrink: 0;
+  }
+  .brand-name { font-size: 14.5px; font-weight: 700; color: var(--text-1); letter-spacing: -0.01em; }
+  .brand-sub { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+
+  .nav-section {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-3);
+    padding: var(--sp-3) var(--sp-3) var(--sp-1);
+    letter-spacing: 0.04em;
+  }
+
+  /* 列表单轴左齐：统一 20px 图标占位宽 */
+  .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    height: 38px;
+    padding: 0 var(--sp-3) 1px;
+    border-radius: var(--r-pill);
+    cursor: pointer;
+    color: var(--text-2);
+    font-size: 13.5px;
+    font-weight: 500;
+    margin-bottom: var(--sp-1);
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
+    touch-action: manipulation;
+    overflow: hidden;
+  }
+  .nav-item:hover { background-color: var(--inner-tint-strong); color: var(--text-1); }
+  .nav-item:active { transform: scale(0.975); }
+  .nav-item .ico { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text-3); }
+  .nav-item.active {
+    background-color: var(--glass-btn-bg);
+    color: var(--text-1);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(15, 28, 46, 0.05), 0 6px 18px -10px rgba(15, 28, 46, 0.16);
+  }
+  .nav-item.active .ico { color: var(--sky); }
+  .nav-badge {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 1px 7px;
+    border-radius: var(--r-pill);
+    background: var(--inner-tint-strong);
+    color: var(--text-3);
+  }
+  .nav-item.active .nav-badge { background: var(--sky-soft); color: var(--sky); }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding-top: var(--sp-3);
+    border-top: 1px solid var(--divider);
+  }
+  .skill-link {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: 6px var(--sp-2);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-2);
+    transition: background-color 0.15s ease;
+    touch-action: manipulation;
+  }
+  .skill-link:hover { background-color: var(--inner-tint-strong); color: var(--text-1); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--jade); flex-shrink: 0; }
+
+  /* Z3 表镜无色切割高光棱（Scheme C：mask-composite exclude 1px 45° 斜切棱） */
+  .lg-rim { position: relative; }
+  .lg-rim::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    z-index: 2;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(15, 24, 36, 0.13) 44%,
+      rgba(15, 24, 36, 0.10) 60%,
+      rgba(255, 255, 255, 0.90) 100%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  [data-theme="dark"] .lg-rim::before {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(255, 255, 255, 0.05) 46%,
+      rgba(255, 255, 255, 0.04) 60%,
+      rgba(255, 255, 255, 0.24) 100%
+    );
+  }
+
+  /* Z3 胶囊液态玻璃按钮（静透明、动追光） */
+  .lg-btn, .lg-btn-accent, .lg-btn-jade, .lg-btn-rose {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 20px 1px;
+    border: none;
+    border-radius: var(--r-pill);
+    background-color: var(--glass-btn-bg);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    box-shadow: 0 1px 2px rgba(15, 24, 36, 0.055), 0 8px 20px -12px rgba(15, 24, 36, 0.18);
+    color: var(--text-1);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    user-select: none;
+    touch-action: manipulation;
+    transition: background-color 0.18s ease, transform 0.16s ease, color 0.18s ease;
+  }
+  .lg-btn.has-ico, .lg-btn-accent.has-ico, .lg-btn-jade.has-ico, .lg-btn-rose.has-ico { padding-left: 16px; }
+  .lg-btn.sm, .lg-btn-accent.sm, .lg-btn-jade.sm, .lg-btn-rose.sm { height: 32px; padding: 0 14px 1px; font-size: 12.5px; }
+  .lg-btn.sm.has-ico, .lg-btn-accent.sm.has-ico { padding-left: 12px; }
+
+  .lg-btn:hover {
+    background-color: var(--glass-btn-hover);
+    background-image: radial-gradient(110px circle at var(--mx, 50%) var(--my, 20%), rgba(120, 186, 255, 0.28) 0%, transparent 72%);
+  }
+  .lg-btn-accent { color: var(--sky); font-weight: 600; }
+  .lg-btn-accent:hover {
+    background-color: var(--glass-btn-hover);
+    background-image: radial-gradient(116px circle at var(--mx, 50%) var(--my, 20%), rgba(96, 178, 255, 0.36) 0%, transparent 72%);
+  }
+  .lg-btn-jade { color: var(--jade); font-weight: 600; }
+  .lg-btn-jade:hover {
+    background-color: var(--glass-btn-hover);
+    background-image: radial-gradient(116px circle at var(--mx, 50%) var(--my, 20%), rgba(56, 201, 159, 0.34) 0%, transparent 72%);
+  }
+  .lg-btn-rose { color: var(--rose); font-weight: 600; }
+  .lg-btn-rose:hover {
+    background-color: var(--glass-btn-hover);
+    background-image: radial-gradient(116px circle at var(--mx, 50%) var(--my, 20%), rgba(242, 116, 116, 0.28) 0%, transparent 72%);
+  }
+  .lg-btn:active, .lg-btn-accent:active, .lg-btn-jade:active, .lg-btn-rose:active { transform: scale(0.965); }
+
+  .ico-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  /* 主内容区域 */
+  .main {
+    margin-left: 236px;
+    flex: 1;
+    min-width: 0;
+    padding: var(--sp-5) var(--sp-6) var(--sp-8);
+    overscroll-behavior: contain;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    margin-bottom: var(--sp-5);
+    flex-wrap: wrap;
+  }
+  .page-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .page-desc {
+    font-size: 13px;
+    color: var(--text-3);
+    margin-top: var(--sp-1);
+    max-width: 720px;
+  }
+  .top-actions { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+
+  /* 6 步流程导航条（安静 Z1 阅读小卡） */
+  .pipeline-strip {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-5);
+  }
+  .pipe-step {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: var(--sp-3);
+    cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .pipe-step:hover { transform: translateY(-1px); border-color: rgba(30, 111, 217, 0.28); }
+  .pipe-step:active { transform: scale(0.98); }
+  .pipe-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-3); font-weight: 500; }
+  .pipe-name { font-size: 13px; font-weight: 600; color: var(--text-1); margin-top: var(--sp-1); }
+  .pipe-desc { font-size: 11.5px; color: var(--text-3); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* Z1 安静内容阅读卡片（外松内紧，无塑料枕头） */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-card);
+    padding: var(--sp-5) var(--sp-6);
+    box-shadow: var(--card-shadow);
+    margin-bottom: var(--sp-4);
+  }
+  /* Z1.5 主角透镜卡（全屏仅 1–2 处轻透极淡青蓝柔光） */
+  .card-hero {
+    background:
+      radial-gradient(70% 80% at 10% 0%, rgba(124, 192, 248, 0.14) 0%, transparent 65%),
+      radial-gradient(60% 70% at 96% 100%, rgba(114, 214, 194, 0.11) 0%, transparent 65%),
+      var(--card-bg);
+  }
+  [data-theme="dark"] .card-hero {
+    background:
+      radial-gradient(70% 80% at 10% 0%, rgba(94, 166, 255, 0.10) 0%, transparent 65%),
+      radial-gradient(60% 70% at 96% 100%, rgba(56, 201, 159, 0.08) 0%, transparent 65%),
+      var(--card-bg);
+  }
+
+  .card-title {
+    font-size: 15.5px;
+    font-weight: 600;
+    margin: 0 0 var(--sp-4);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    flex-wrap: wrap;
+    color: var(--text-1);
+  }
+  .card-title-left { display: inline-flex; align-items: center; gap: var(--sp-2); }
+  .card-actions { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+
+  /* 网格与间距严格 4/8px */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-4); }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-4); }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-4); }
+  .chat-layout { display: grid; grid-template-columns: 1.65fr 1fr; gap: var(--sp-4); margin-bottom: var(--sp-4); }
+
+  /* L1 唯一主角数字（轻细笔画 300 + 左拉 -2px + baseline 单位对齐） */
+  .hero-metric-row { display: flex; align-items: baseline; gap: var(--sp-2); margin-left: -2px; }
+  .hero-num { font-size: 50px; font-weight: 300; line-height: 1.02; letter-spacing: -0.04em; color: var(--text-1); }
+  .hero-unit { font-size: 14px; font-weight: 500; color: var(--text-3); }
+
+  .kpi-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-card);
+    padding: var(--sp-4) var(--sp-5);
+    box-shadow: var(--card-shadow);
+  }
+  .kpi-label { font-size: 12px; color: var(--text-3); font-weight: 500; }
+  .kpi-num-row { display: flex; align-items: baseline; gap: 4px; margin: var(--sp-2) 0 var(--sp-1) -2px; }
+  .kpi-val { font-size: 30px; font-weight: 300; line-height: 1.05; letter-spacing: -0.03em; color: var(--text-1); }
+  .kpi-unit { font-size: 12.5px; color: var(--text-3); font-weight: 500; }
+  .kpi-sub { font-size: 12px; color: var(--text-3); }
+
+  /* 去双边框套娃：内嵌块只用色调微差承托 */
+  .inner-well {
+    background: var(--inner-tint);
+    border-radius: var(--r-inner);
+    padding: var(--sp-3) var(--sp-4);
+  }
+
+  /* 语义状态标签（低饱和柔和） */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: var(--r-pill);
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .t-jade { background: var(--jade-soft); color: var(--jade); }
+  .t-amber { background: var(--amber-soft); color: var(--amber); }
+  .t-rose { background: var(--rose-soft); color: var(--rose); }
+  .t-sky { background: var(--sky-soft); color: var(--sky); }
+  .t-slate { background: var(--slate-tag); color: var(--text-2); }
+
+  /* 表单控件（无黑灰重框，用内底色差承托） */
+  input[type="text"], input[type="number"], input[type="password"], select, textarea {
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: var(--sp-2) var(--sp-3);
+    font-size: 13.5px;
+    font-family: var(--font-sans);
+    background: var(--inner-tint);
+    color: var(--text-1);
+    outline: none;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+  }
+  input:focus, select:focus, textarea:focus {
+    background: var(--card-solid);
+    border-color: rgba(30, 111, 217, 0.35);
+  }
+  @media (max-width: 640px) {
+    input[type="text"], input[type="number"], input[type="password"], select, textarea { font-size: 16px; }
+  }
+
+  /* 表格（去网格线，清爽单行分割） */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left;
+    padding: var(--sp-2) var(--sp-3);
+    color: var(--text-3);
+    font-weight: 500;
+    font-size: 12px;
+    border-bottom: 1px solid var(--divider);
+    white-space: nowrap;
+  }
+  td {
+    padding: var(--sp-3);
+    border-bottom: 1px solid var(--divider);
+    vertical-align: top;
+    color: var(--text-1);
+  }
+  tr.clickable { transition: background-color 0.14s ease; }
+  tr.clickable:hover td { background: var(--inner-tint); cursor: pointer; }
+
+  /* 细进度条 */
+  .bar-bg { height: 6px; background: var(--inner-tint-strong); border-radius: var(--r-pill); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: var(--r-pill); transition: width 0.3s ease; }
+
+  /* Agent 对话工作区（ReAct 思考链可视化） */
+  .chat-shell { display: flex; flex-direction: column; height: 520px; }
+  .chat-stream {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--sp-3);
+    background: var(--inner-tint);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+    overscroll-behavior: contain;
+  }
+  .msg { max-width: 90%; padding: var(--sp-3) var(--sp-4); border-radius: 14px; font-size: 13.5px; line-height: 1.62; }
+  .msg.user {
+    align-self: flex-end;
+    background: var(--sky);
+    color: #ffffff;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.bot {
+    align-self: flex-start;
+    background: var(--card-solid);
+    border: 1px solid var(--card-border);
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 2px 10px -6px rgba(15, 28, 46, 0.10);
+  }
+  .react-box {
+    margin: var(--sp-2) 0 var(--sp-3);
+    padding: var(--sp-2) var(--sp-3);
+    background: var(--inner-tint);
+    border-radius: 10px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .react-step { display: flex; gap: var(--sp-2); padding: 3px 0; align-items: flex-start; }
+  .react-kind { font-weight: 600; color: var(--sky); flex-shrink: 0; width: 42px; }
+  .react-kind.tool { color: var(--jade); }
+
+  .chip-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin: var(--sp-3) 0 var(--sp-2); }
+  .chip {
+    padding: 5px 12px;
+    border-radius: var(--r-pill);
+    background: var(--inner-tint);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    font-family: var(--font-sans);
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+    touch-action: manipulation;
+  }
+  .chip:hover { background: var(--sky-soft); color: var(--sky); }
+  .chip:active { transform: scale(0.97); }
+
+  .chat-compose { display: flex; gap: var(--sp-2); align-items: center; margin-top: var(--sp-2); }
+  .chat-compose input { flex: 1; height: 40px; padding: 0 var(--sp-4); border-radius: var(--r-pill); }
+
+  /* 对比视图 */
+  .compare-grid { display: grid; grid-template-columns: 1fr 48px 1fr; gap: var(--sp-3); align-items: stretch; margin-bottom: var(--sp-4); }
+  .compare-panel { border-radius: var(--r-card); padding: var(--sp-5); border: 1px solid var(--card-border); background: var(--card-bg); }
+  .compare-panel.before { background: radial-gradient(80% 70% at 0% 0%, rgba(196, 59, 59, 0.07) 0%, transparent 65%), var(--card-bg); }
+  .compare-panel.after { background: radial-gradient(80% 70% at 100% 0%, rgba(13, 138, 106, 0.09) 0%, transparent 65%), var(--card-bg); }
+  .compare-mid { display: flex; align-items: center; justify-content: center; color: var(--text-3); }
+
+  /* 规则开关 */
+  .switch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); margin-bottom: var(--sp-3); }
+  .switch-item {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: 10px;
+    background: var(--inner-tint);
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-2);
+    user-select: none;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+  .switch-item.on { background: var(--sky-soft); color: var(--sky); }
+
+  /* 文档代码块 */
+  pre.doc-pre {
+    background: var(--inner-tint);
+    color: var(--text-1);
+    padding: var(--sp-4);
+    border-radius: var(--r-inner);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    line-height: 1.65;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    margin: 0;
+    max-height: 360px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* 列表行（单轴左齐 + 分割线跳过左侧槽） */
+  .audit-card {
+    background: var(--inner-tint);
+    border-radius: 14px;
+    padding: var(--sp-4);
+    margin-bottom: var(--sp-3);
+    transition: background-color 0.18s ease;
+  }
+  .audit-card.done-ok { box-shadow: inset 3px 0 0 var(--jade); }
+  .audit-card.done-bad { box-shadow: inset 3px 0 0 var(--rose); }
+  .audit-card.done-ok .audit-done-title { opacity: 0.56; }
+
+  .ci-track { position: relative; height: 10px; background: var(--inner-tint-strong); border-radius: var(--r-pill); margin: var(--sp-3) 0 var(--sp-2); }
+  .ci-range { position: absolute; top: 0; bottom: 0; background: rgba(30, 111, 217, 0.28); border-radius: var(--r-pill); }
+  .ci-dot { position: absolute; top: -4px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--sky); border: 3px solid var(--card-solid); box-shadow: 0 1px 4px rgba(15, 24, 36, 0.24); }
+
+  .filter-bar { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; margin-bottom: var(--sp-3); }
+  .pagination { display: flex; align-items: center; justify-content: space-between; margin-top: var(--sp-4); flex-wrap: wrap; gap: var(--sp-2); font-size: 12.5px; color: var(--text-3); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Z2 毛玻璃浮层：抽屉 / 弹窗 / 设置浮窗（0.20s 利落响应） */
+  .overlay-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 18, 28, 0.34);
+    z-index: 60;
+    display: none;
+    justify-content: flex-end;
+    animation: fadeIn 0.18s ease;
+  }
+  .overlay-mask.open { display: flex; }
+  .drawer {
+    width: 640px;
+    max-width: 94vw;
+    height: 100dvh;
+    overflow-y: auto;
+    padding: var(--sp-6);
+    background-color: var(--frosted-bg);
+    background-image: var(--grain);
+    backdrop-filter: blur(40px) saturate(160%);
+    -webkit-backdrop-filter: blur(40px) saturate(160%);
+    border-left: 1px solid var(--frosted-border);
+    box-shadow: -12px 0 36px rgba(15, 24, 36, 0.16);
+    overscroll-behavior: contain;
+    transition: clip-path 200ms ease, transform 200ms ease;
+  }
+
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 18, 28, 0.38);
+    z-index: 70;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: var(--sp-5);
+  }
+  .modal-mask.open { display: flex; }
+  .modal {
+    width: 820px;
+    max-width: 95vw;
+    max-height: 86dvh;
+    overflow-y: auto;
+    padding: var(--sp-6);
+    border-radius: 22px;
+    background-color: var(--frosted-bg);
+    background-image: var(--grain);
+    backdrop-filter: blur(40px) saturate(160%);
+    -webkit-backdrop-filter: blur(40px) saturate(160%);
+    border: 1px solid var(--frosted-border);
+    box-shadow: 0 24px 60px rgba(15, 24, 36, 0.24);
+    overscroll-behavior: contain;
+  }
+
+  /* 右上角低调设置浮窗（收进深浅色、降透、真大模型 API 配置） */
+  .settings-popover {
+    position: fixed;
+    top: 64px;
+    right: 24px;
+    width: 340px;
+    max-width: calc(100vw - 32px);
+    z-index: 65;
+    display: none;
+    padding: var(--sp-5);
+    border-radius: 18px;
+    background-color: var(--frosted-bg);
+    background-image: var(--grain);
+    backdrop-filter: blur(36px) saturate(160%);
+    -webkit-backdrop-filter: blur(36px) saturate(160%);
+    border: 1px solid var(--frosted-border);
+    box-shadow: 0 18px 46px rgba(15, 24, 36, 0.18);
+  }
+  .settings-popover.open { display: block; animation: fadeIn 0.18s ease; }
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--sp-2) 0;
+    font-size: 13px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: var(--sp-6);
+    right: var(--sp-6);
+    background: var(--text-1);
+    color: var(--card-solid);
+    padding: 10px 18px;
+    border-radius: var(--r-pill);
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 90;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* 降低透明度（Reduce Transparency）无障碍实底回退 */
+  [data-reduce-transparency="true"] .card,
+  [data-reduce-transparency="true"] .kpi-card,
+  [data-reduce-transparency="true"] .pipe-step,
+  [data-reduce-transparency="true"] .sidebar,
+  [data-reduce-transparency="true"] .drawer,
+  [data-reduce-transparency="true"] .modal,
+  [data-reduce-transparency="true"] .settings-popover,
+  [data-reduce-transparency="true"] .lg-btn,
+  [data-reduce-transparency="true"] .lg-btn-accent,
+  [data-reduce-transparency="true"] .lg-btn-jade,
+  [data-reduce-transparency="true"] .lg-btn-rose {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: var(--card-solid) !important;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .card, .sidebar, .drawer, .modal, .lg-btn, .lg-btn-accent {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      background-color: var(--card-solid) !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+
+  @media (max-width: 1180px) {
+    .pipeline-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4, .switch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3, .grid-2, .chat-layout, .compare-grid { grid-template-columns: 1fr; }
+    .compare-mid { transform: rotate(90deg); height: 28px; }
+  }
+  @media (max-width: 800px) {
+    .sidebar { width: 204px; }
+    .main { margin-left: 204px; padding: var(--sp-4); }
+  }
+</style>
+</head>
+<body>
+<div class="desktop-workbench">
+  <!-- 左侧连续毛玻璃导航栏 -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/><path d="M11 8v6M8 11h6"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">导购可见性助手</div>
+        <div class="brand-sub">AI 导购 · 评测工作台</div>
+      </div>
+    </div>
+
+    <div class="nav-section">智能助手</div>
+    <div class="nav-item lg-rim active" data-tab="agent">
+      <span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+      <span>助手对话</span>
+      <span class="nav-badge">ReAct</span>
+    </div>
+    <div class="nav-item lg-rim" data-tab="checkup">
+      <span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+      <span>商品体检</span>
+      <span class="nav-badge">5款</span>
+    </div>
+
+    <div class="nav-section">三大评测技能</div>
+    <div class="nav-item lg-rim" data-tab="standards">
+      <span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+      <span>评判标准</span>
+      <span class="nav-badge">Skill 1</span>
+    </div>
+    <div class="nav-item lg-rim" data-tab="evaluate">
+      <span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+      <span>评测迭代</span>
+      <span class="nav-badge">Skill 2</span>
+    </div>
+    <div class="nav-item lg-rim" data-tab="audit">
+      <span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
+      <span>抽查验收</span>
+      <span class="nav-badge" id="nav-audit-cnt">15</span>
+    </div>
+
+    <div class="nav-section">数据资产</div>
+    <div class="nav-item lg-rim" data-tab="dataset">
+      <span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span>
+      <span>全量数据集</span>
+      <span class="nav-badge">300条</span>
+    </div>
+
+    <div class="sidebar-footer">
+      <div style="font-size:11px;color:var(--text-3);padding:0 var(--sp-2) var(--sp-1);">已挂载 SKILL 文档</div>
+      <div class="skill-link" onclick="openSkillModal('skill1')"><span class="status-dot"></span><span>visibility-standard</span></div>
+      <div class="skill-link" onclick="openSkillModal('skill2')"><span class="status-dot"></span><span>dataset-eval-iterate</span></div>
+      <div class="skill-link" onclick="openSkillModal('skill3')"><span class="status-dot"></span><span>random-audit</span></div>
+    </div>
+  </aside>
+
+  <!-- 右侧主工作区 -->
+  <main class="main">
+    <!-- 顶部全局操作栏：6步闭环条 + 右上角低调设置图标 -->
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3);">
+      <div style="font-size:12px;color:var(--text-3);display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;">
+        <span class="tag t-sky">DS-v2.0 · 300条 / 6类目</span>
+        <span>60% 正常 · 30% 疑问 · 10% 异常</span>
+        <span id="llm-mode-indicator" class="tag t-slate">本地 ReAct 推理引擎</span>
+      </div>
+      <button class="lg-btn lg-rim ico-btn" title="外观与大模型设置" onclick="toggleSettings()" aria-label="设置">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+
+    <!-- 6 步闭环条 -->
+    <div class="pipeline-strip" id="pipeline-strip"></div>
+
+    <!-- ==================== TAB 1: 助手对话总控 ==================== -->
+    <section class="tab-panel active" id="tab-agent">
+      <div class="topbar">
+        <div>
+          <h1 class="page-title">AI 导购可见性助手</h1>
+          <div class="page-desc">面向对话式购物的商家可见性诊断与评测助手：支持消费者模拟召回、300 条数据集动态切片分析、样本横向对比及三项评测技能编排。</div>
+        </div>
+        <div class="top-actions">
+          <button class="lg-btn-accent lg-rim has-ico" onclick="switchTab('checkup')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="transform:translateX(1px);"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>体验商品体检</span>
+          </button>
+          <button class="lg-btn lg-rim" onclick="switchTab('evaluate')">查看迭代轨迹</button>
+        </div>
+      </div>
+
+      <!-- 主角数据区（Z1.5 唯一轻柔主角卡 + 3 个安静指标卡） -->
+      <div class="grid-4" id="agent-kpis"></div>
+
+      <div class="chat-layout">
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sky)" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>智能导购助手对话</span>
+            </span>
+            <div class="card-actions">
+              <span class="tag t-jade">支持多轮记忆与动态查询</span>
+              <button class="lg-btn lg-rim sm" onclick="clearChat()">新对话</button>
+            </div>
+          </div>
+
+          <div class="chat-shell">
+            <div class="chat-stream" id="chat-messages"></div>
+            <div class="chip-row" id="chat-quick-chips">
+              <button class="chip" onclick="sendChat('扮演消费者：帮我挑 500 以内露营防水冲锋衣')">扮演消费者挑冲锋衣</button>
+              <button class="chip" onclick="sendChat('数码配件类目现在有哪些高发问题？')">分析数码配件问题</button>
+              <button class="chip" onclick="sendChat('对比 S238 和 S265')">对比 S238 与 S265</button>
+              <button class="chip" onclick="sendChat('我卖一件 399 元的露营冲锋衣，写了全网第一，防水参数只在图片里，怎么改？')">商家自述商品诊断</button>
+              <button class="chip" onclick="sendChat('从运动鞋服随机抽 5 条样本并看预验收报告')">运动鞋服抽查预验收</button>
+              <button class="chip" onclick="sendChat('v1.1 为什么会出现 9 条回归？')">复盘 v1.1 回归原因</button>
+            </div>
+            <div class="chat-compose">
+              <input type="text" id="chat-input" placeholder="输入自然语言，如：S7多轮场景准确率如何 / 扮演消费者挑200以内敏感肌面霜 / 对比 S238 和 S239..." onkeydown="if(event.key==='Enter') sendChat()" />
+              <button class="lg-btn-accent lg-rim has-ico" onclick="sendChat()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                <span>发送</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">助手能力与技能编排</div>
+          <div style="display:flex;flex-direction:column;gap:var(--sp-3);">
+            <div class="inner-well">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:13.5px;">Skill 1 · 评判标准与对齐</strong>
+                <button class="lg-btn lg-rim sm" onclick="switchTab('standards')">进入</button>
+              </div>
+              <div style="font-size:12.5px;color:var(--text-3);margin-top:4px;">9 大场景 × 6 大类目 × 11 类问题；单一配置自动派生人审手册与机审指令。</div>
+            </div>
+            <div class="inner-well">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:13.5px;">Skill 2 · 300 条评测与迭代</strong>
+                <button class="lg-btn lg-rim sm" onclick="switchTab('evaluate')">进入</button>
+              </div>
+              <div style="font-size:12.5px;color:var(--text-3);margin-top:4px;">30 条小样本试标、8 项规则开关实时重跑、跨类目回归复盘与 86% 自动采纳路由。</div>
+            </div>
+            <div class="inner-well">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:13.5px;">Skill 3 · 随机抽查与预验收</strong>
+                <button class="lg-btn lg-rim sm" onclick="switchTab('audit')">进入</button>
+              </div>
+              <div style="font-size:12.5px;color:var(--text-3);margin-top:4px;">按分层/类目/场景/复核队列抽样，算 Wilson 95% 置信区间并自动产出《预验收报告》。</div>
+            </div>
+            <div class="inner-well" style="background:var(--sky-soft);">
+              <div style="font-size:12.5px;font-weight:600;color:var(--sky);">支持接入真实大模型</div>
+              <div style="font-size:12px;color:var(--text-2);margin-top:4px;">点击右上角设置图标，可填入通义千问 / DeepSeek 等兼容 API Key。接入后，助手会先用本地工具查出 300 条真实事实，再交由大模型润色回答，零数据幻觉。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 商家商品体检 ==================== -->
+    <section class="tab-panel" id="tab-checkup">
+      <div class="topbar">
+        <div>
+          <h1 class="page-title">商家商品可见性体检</h1>
+          <div class="page-desc">选择预置问题商品或直接编辑字段，模拟消费者向 AI 导购的多场景提问，对比合规修复前后的可见率与综合得分。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>待检商品配置</span>
+          <div class="card-actions" id="demo-selector-btns"></div>
+        </div>
+        <div class="grid-3" style="margin-bottom:var(--sp-3);">
+          <div>
+            <label style="font-size:12px;color:var(--text-3);">商品类目</label>
+            <select id="ck-cat" style="width:100%;margin-top:4px;">
+              <option value="户外服饰">户外服饰</option>
+              <option value="美妆护肤">美妆护肤</option>
+              <option value="女装">女装</option>
+              <option value="家居小家电">家居小家电</option>
+              <option value="运动鞋服">运动鞋服</option>
+              <option value="数码配件">数码配件</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:12px;color:var(--text-3);">商品标题</label>
+            <input type="text" id="ck-title" style="width:100%;margin-top:4px;" />
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-2);">
+            <div>
+              <label style="font-size:12px;color:var(--text-3);">售价(元)</label>
+              <input type="number" id="ck-price" style="width:100%;margin-top:4px;" />
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--text-3);">划线价</label>
+              <input type="number" id="ck-orig" style="width:100%;margin-top:4px;" />
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--text-3);">30天最低</label>
+              <input type="number" id="ck-low30" style="width:100%;margin-top:4px;" />
+            </div>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:var(--sp-3);">
+          <div>
+            <label style="font-size:12px;color:var(--text-3);">详情页可读文本</label>
+            <textarea id="ck-detail" rows="2" style="width:100%;margin-top:4px;"></textarea>
+          </div>
+          <div>
+            <label style="font-size:12px;color:var(--text-3);">仅藏在图片中的卖点文字（视觉小模型 OCR 抽取）</label>
+            <textarea id="ck-imgtext" rows="2" style="width:100%;margin-top:4px;"></textarea>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3);">
+          <div id="ck-attrs-preview" style="font-size:12.5px;color:var(--text-3);"></div>
+          <button class="lg-btn-accent lg-rim has-ico" onclick="runLiveCheckup()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="transform:translateX(1px);"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>开始体检并对比修复效果</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="checkup-result"></div>
+    </section>
+
+    <!-- ==================== TAB 3: SKILL 1 评判标准 ==================== -->
+    <section class="tab-panel" id="tab-standards">
+      <div class="topbar">
+        <div>
+          <h1 class="page-title">评判标准与人机同源对齐</h1>
+          <div class="page-desc">由同一份标准配置同步派生《人工标注手册》与《机审指令》，消除标准传递过程中的口径漂移。</div>
+        </div>
+        <button class="lg-btn lg-rim" onclick="openSkillModal('skill1')">查看 Skill 1 原文</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>人审与机审同源文档</span>
+          <div class="card-actions">
+            <button class="lg-btn lg-rim sm" id="doc-v10" onclick="renderAlignedDocs('v1.0')">v1.0 初版</button>
+            <button class="lg-btn lg-rim sm" id="doc-v11" onclick="renderAlignedDocs('v1.1')">v1.1 语义增强</button>
+            <button class="lg-btn-accent lg-rim sm" id="doc-v12" onclick="renderAlignedDocs('v1.2')">v1.2 完整版</button>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:0;">
+          <div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:var(--sp-2);">人工标注手册（SOP）</div>
+            <pre class="doc-pre" id="human-sop-pre"></pre>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:var(--sp-2);">评测 Agent 机审指令</div>
+            <pre class="doc-pre" id="machine-prompt-pre"></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3" id="enhancement-cards"></div>
+
+      <div class="card">
+        <div class="card-title">六维可见性评分权重与判定优先级</div>
+        <div class="grid-3" id="dimension-cards" style="margin-bottom:var(--sp-3);"></div>
+        <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap;padding-top:var(--sp-3);border-top:1px solid var(--divider);font-size:12.5px;" id="verdict-rules-bar"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">九大消费提问场景（S1–S9）</div>
+        <div class="grid-3" id="scenes-grid" style="margin-bottom:0;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">十一类问题归因清单（P01–P11）</div>
+        <div class="table-wrap"><table id="issues-table"></table></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SKILL 2 评测与迭代 ==================== -->
+    <section class="tab-panel" id="tab-evaluate">
+      <div class="topbar">
+        <div>
+          <h1 class="page-title">300 条评测集迭代与机审路由</h1>
+          <div class="page-desc">基于 DS-v2.0（180 正常 / 90 疑问 / 30 异常）的 30 条试标校准、三版本演进回归分析、高置信度自动采纳与全局 Badcase 聚类。</div>
+        </div>
+        <button class="lg-btn lg-rim" onclick="openSkillModal('skill2')">查看 Skill 2 原文</button>
+      </div>
+
+      <div class="grid-3" id="version-cards"></div>
+
+      <div class="card">
+        <div class="card-title">版本迭代与回归复盘</div>
+        <div class="grid-2" id="transition-cards" style="margin-bottom:0;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>机审置信度路由看板（v1.2 · 阈值 0.85）</span>
+          <button class="lg-btn-accent lg-rim sm" onclick="jumpToReviewQueue()">处理人工复核队列</button>
+        </div>
+        <div id="routing-board"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>试标校准与规则微调实验室</span>
+          <div class="card-actions">
+            <button class="lg-btn lg-rim sm" onclick="applyPresetFlags('v1.0')">载入 v1.0</button>
+            <button class="lg-btn lg-rim sm" onclick="applyPresetFlags('v1.1')">载入 v1.1</button>
+            <button class="lg-btn lg-rim sm" onclick="applyPresetFlags('v1.2')">载入 v1.2</button>
+            <button class="lg-btn-accent lg-rim sm has-ico" onclick="runCustomEval('pilot')">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="transform:translateX(1px);"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>重跑 30 条试标集</span>
+            </button>
+            <button class="lg-btn-jade lg-rim sm has-ico" onclick="runCustomEval('full')">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="transform:translateX(1px);"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>重跑 300 条全量集</span>
+            </button>
+          </div>
+        </div>
+        <div class="switch-grid" id="flag-switches"></div>
+        <div id="custom-eval-output"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">全局问题聚类报告（v1.2 · 300 条）</div>
+          <div class="table-wrap"><table id="cluster-table"></table></div>
+        </div>
+        <div class="card">
+          <div class="card-title">残余错判与 v1.3 候选规则池</div>
+          <div id="residual-badcases"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SKILL 3 抽查验收 ==================== -->
+    <section class="tab-panel" id="tab-audit">
+      <div class="topbar">
+        <div>
+          <h1 class="page-title">多维随机抽查与自动预验收</h1>
+          <div class="page-desc">按任意分层、类目、场景或低置信度队列抽取样本人工复核，实时计算 Wilson 95% 置信区间并由验收 Agent 二次质检输出《预验收报告》。</div>
+        </div>
+        <div class="top-actions">
+          <button class="lg-btn lg-rim sm" onclick="openSkillModal('skill3')">查看 Skill 3 原文</button>
+          <button class="lg-btn lg-rim sm" onclick="resetAuditRecords(false)">恢复 15 条示范记录</button>
+          <button class="lg-btn-rose lg-rim sm" onclick="resetAuditRecords(true)">清空重抽</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" id="wilson-card"></div>
+        <div class="card" id="pre-acceptance-card"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">随机抽查控制台</div>
+        <div class="filter-bar">
+          <select id="au-mode">
+            <option value="random">普通随机抽查</option>
+            <option value="stratified_bucket">60:30:10 分层抽样</option>
+            <option value="review_queue">仅抽低置信度复核队列</option>
+            <option value="disagreement">仅抽人机分歧样本</option>
+          </select>
+          <select id="au-bucket">
+            <option value="ALL">分层：全部 (300)</option>
+            <option value="正常">正常 (180)</option>
+            <option value="疑问">疑问 (90)</option>
+            <option value="异常">异常 (30)</option>
+          </select>
+          <select id="au-cat">
+            <option value="ALL">类目：全部</option>
+            <option value="户外服饰">户外服饰</option>
+            <option value="女装">女装</option>
+            <option value="美妆护肤">美妆护肤</option>
+            <option value="家居小家电">家居小家电</option>
+            <option value="运动鞋服">运动鞋服</option>
+            <option value="数码配件">数码配件</option>
+          </select>
+          <select id="au-scene"><option value="ALL">场景：全部</option></select>
+          <select id="au-verdict">
+            <option value="ALL">机审结论：全部</option>
+            <option value="合格">合格</option>
+            <option value="待优化">待优化</option>
+            <option value="不合格">不合格</option>
+            <option value="数据异常">数据异常</option>
+          </select>
+          <select id="au-issue"><option value="ALL">问题标签：全部</option></select>
+          <input type="number" id="au-k" value="6" min="1" max="30" style="width:76px;" title="抽查条数" />
+          <input type="number" id="au-seed" placeholder="种子(可选)" style="width:108px;" />
+          <button class="lg-btn-accent lg-rim" onclick="drawAuditSamples()">开始随机抽查</button>
+        </div>
+        <div id="audit-pool-info" style="font-size:12.5px;color:var(--text-3);margin-bottom:var(--sp-3);"></div>
+        <div id="audit-drawn-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">人工抽查复核台账</div>
+        <div class="table-wrap"><table id="audit-history-table"></table></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: 全量 300 条数据集 ==================== -->
+    <section class="tab-panel" id="tab-dataset">
+      <div class="topbar">
+        <div>
+          <h1 class="page-title">全量虚拟数据集（DS-v2.0 · 300 条）</h1>
+          <div class="page-desc">覆盖 6 大类目与 9 大场景：180 条正常（S001–S180）+ 90 条疑问（S181–S270）+ 30 条异常（S271–S300）。点击任意行查看三版本对比与完整推理链。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="filter-bar">
+          <select id="ds-bucket" onchange="resetDsPageAndRender()">
+            <option value="ALL">分层：全部 (300)</option>
+            <option value="正常">正常 (180)</option>
+            <option value="疑问">疑问 (90)</option>
+            <option value="异常">异常 (30)</option>
+          </select>
+          <select id="ds-cat" onchange="resetDsPageAndRender()">
+            <option value="ALL">类目：全部</option>
+            <option value="户外服饰">户外服饰</option>
+            <option value="女装">女装</option>
+            <option value="美妆护肤">美妆护肤</option>
+            <option value="家居小家电">家居小家电</option>
+            <option value="运动鞋服">运动鞋服</option>
+            <option value="数码配件">数码配件</option>
+          </select>
+          <select id="ds-scene" onchange="resetDsPageAndRender()"><option value="ALL">场景：全部</option></select>
+          <select id="ds-verdict" onchange="resetDsPageAndRender()">
+            <option value="ALL">v1.2 结论：全部</option>
+            <option value="合格">合格</option>
+            <option value="待优化">待优化</option>
+            <option value="不合格">不合格</option>
+            <option value="数据异常">数据异常</option>
+          </select>
+          <select id="ds-route" onchange="resetDsPageAndRender()">
+            <option value="ALL">路由：全部</option>
+            <option value="自动采纳">高置信度自动采纳</option>
+            <option value="人工复核">路由人工复核</option>
+          </select>
+          <select id="ds-source" onchange="resetDsPageAndRender()">
+            <option value="ALL">来源：全部</option>
+            <option value="原始采集">原始采集</option>
+            <option value="脱敏加工">脱敏加工</option>
+          </select>
+          <input type="text" id="ds-search" placeholder="搜编号 / 标题 / 提问 / 子类..." oninput="resetDsPageAndRender()" style="width:210px;" />
+          <span id="ds-count-label" style="margin-left:auto;font-size:12.5px;color:var(--text-3);"></span>
+        </div>
+        <div class="table-wrap"><table id="dataset-table"></table></div>
+        <div class="pagination" id="ds-pagination"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 右上角低调设置浮窗（外观切换 + 无障碍降透 + 可选真大模型配置） -->
+<div class="settings-popover" id="settings-popover">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--sp-3);">
+    <strong style="font-size:14px;">显示与模型设置</strong>
+    <button class="lg-btn lg-rim sm" onclick="toggleSettings()">关闭</button>
+  </div>
+  <div class="setting-row">
+    <span>界面主题</span>
+    <div style="display:flex;gap:6px;">
+      <button class="lg-btn lg-rim sm" id="theme-light-btn" onclick="setTheme('light')">浅色</button>
+      <button class="lg-btn lg-rim sm" id="theme-dark-btn" onclick="setTheme('dark')">深色</button>
+    </div>
+  </div>
+  <div class="setting-row" style="border-bottom:1px solid var(--divider);padding-bottom:var(--sp-3);margin-bottom:var(--sp-3);">
+    <span>降低透明度（实底模式）</span>
+    <input type="checkbox" id="reduce-trans-toggle" onchange="setReduceTransparency(this.checked)" />
+  </div>
+  <div style="font-size:12.5px;font-weight:600;margin-bottom:var(--sp-2);">可选：接入外部大模型（OpenAI 兼容）</div>
+  <div style="font-size:11.5px;color:var(--text-3);margin-bottom:var(--sp-2);">留空即使用内置本地 ReAct 引擎；填写后以本地 300 条工具结果做事实锚点，调用真模型回答。</div>
+  <div style="display:flex;flex-direction:column;gap:var(--sp-2);">
+    <input type="text" id="llm-base" placeholder="Base URL（默认通义 DashScope）" />
+    <input type="text" id="llm-model" placeholder="模型名（如 qwen-plus / deepseek-chat）" />
+    <input type="password" id="llm-key" placeholder="API Key（仅存本地浏览器）" />
+    <div style="display:flex;justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-1);">
+      <button class="lg-btn lg-rim sm" onclick="clearLlmConfig()">清除</button>
+      <button class="lg-btn-accent lg-rim sm" onclick="saveLlmConfig()">保存配置</button>
+    </div>
+  </div>
+</div>
+
+<!-- 样本详情侧滑抽屉 -->
+<div class="overlay-mask" id="drawer-mask" onclick="if(event.target===this) closeDrawer()">
+  <div class="drawer" id="drawer-body"></div>
+</div>
+
+<!-- SKILL 原文弹窗 -->
+<div class="modal-mask" id="modal-mask" onclick="if(event.target===this) closeSkillModal()">
+  <div class="modal" id="modal-body"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="./static-runtime.js"></script>
+<script>
+let STATE = null;
+let CURRENT_DEMO = null;
+let CURRENT_FLAGS = null;
+let CHAT_HISTORY = [];
+let SESSION_CTX = {};
+let DS_PAGE = 1;
+const DS_PAGE_SIZE = 25;
+
+const FLAG_META = [
+  { key: "synonyms", label: "RAG 同义词词典 (v1.1)" },
+  { key: "image_ocr", label: "认知解耦 OCR 读图 (v1.1)" },
+  { key: "extreme_ext", label: "变体极限词库 (v1.1)" },
+  { key: "hallucination", label: "推荐理由幻觉溯源 (v1.1)" },
+  { key: "downgrade", label: "降级词防回归拦截 (v1.2)" },
+  { key: "context", label: "多轮上下文继承 (v1.2)" },
+  { key: "price_check", label: "先涨后降价格校验 (v1.2)" },
+  { key: "data_validation", label: "脏数据前置隔离 (v1.2)" },
+];
+
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function mountHtml(el, htmlStr) {
+  if (!el) return;
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  el.textContent = "";
+  el.appendChild(range.createContextualFragment(htmlStr));
+  bindPointerGlow(el);
+}
+
+function appendHtml(el, htmlStr) {
+  if (!el) return;
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  el.appendChild(range.createContextualFragment(htmlStr));
+  bindPointerGlow(el);
+}
+
+/* Scheme C 表镜液态玻璃追光指针绑定 */
+function bindPointerGlow(root) {
+  const scope = root || document;
+  scope.querySelectorAll(".lg-btn, .lg-btn-accent, .lg-btn-jade, .lg-btn-rose").forEach((el) => {
+    if (el.dataset.glowBound) return;
+    el.dataset.glowBound = "1";
+    el.addEventListener("pointermove", (e) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(1)}px`);
+      el.style.setProperty("--my", `${(e.clientY - r.top).toFixed(1)}px`);
+    });
+  });
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+function verdictTag(v) {
+  const map = { "合格": "t-jade", "待优化": "t-amber", "不合格": "t-rose", "数据异常": "t-slate" };
+  return `<span class="tag ${map[v] || 't-slate'}">${escHtml(v)}</span>`;
+}
+function bucketTag(b) {
+  const map = { "正常": "t-jade", "疑问": "t-amber", "异常": "t-rose" };
+  return `<span class="tag ${map[b] || 't-slate'}">${escHtml(b)}</span>`;
+}
+function routeTag(r, conf) {
+  const cls = r === "自动采纳" ? "t-sky" : "t-amber";
+  return `<span class="tag ${cls}">${escHtml(r)}${conf !== undefined ? " · " + escHtml(conf) : ""}</span>`;
+}
+function pct(x) { return x == null ? "—" : (x * 100).toFixed(1) + "%"; }
+
+function switchTab(tab) {
+  document.querySelectorAll(".nav-item").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
+  document.querySelectorAll(".tab-panel").forEach((el) => el.classList.toggle("active", el.id === "tab-" + tab));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll(".nav-item").forEach((el) => {
+  el.addEventListener("click", () => switchTab(el.dataset.tab));
+});
+
+/* 设置浮窗：深浅色 / 降低透明度 / 外部 LLM */
+function toggleSettings() {
+  document.getElementById("settings-popover").classList.toggle("open");
+}
+function setTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  localStorage.setItem("agv_theme", t);
+  toast(t === "dark" ? "已切换深色模式" : "已切换浅色模式");
+}
+function setReduceTransparency(val) {
+  document.documentElement.setAttribute("data-reduce-transparency", val ? "true" : "false");
+  localStorage.setItem("agv_reduce_trans", val ? "1" : "0");
+}
+function getLlmConfig() {
+  try { return JSON.parse(localStorage.getItem("agv_llm") || "null"); } catch { return null; }
+}
+function refreshLlmBadge() {
+  const cfg = getLlmConfig();
+  const el = document.getElementById("llm-mode-indicator");
+  if (cfg && cfg.api_key) {
+    el.textContent = "已接入大模型 · " + (cfg.model || "qwen-plus");
+    el.className = "tag t-jade";
+  } else {
+    el.textContent = "本地 ReAct 推理引擎";
+    el.className = "tag t-slate";
+  }
+}
+function saveLlmConfig() {
+  const cfg = {
+    base_url: document.getElementById("llm-base").value.trim() || "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    model: document.getElementById("llm-model").value.trim() || "qwen-plus",
+    api_key: document.getElementById("llm-key").value.trim(),
+  };
+  localStorage.setItem("agv_llm", JSON.stringify(cfg));
+  refreshLlmBadge();
+  toggleSettings();
+  toast(cfg.api_key ? "已保存外部大模型配置" : "已切回本地 ReAct 引擎");
+}
+function clearLlmConfig() {
+  localStorage.removeItem("agv_llm");
+  document.getElementById("llm-base").value = "";
+  document.getElementById("llm-model").value = "";
+  document.getElementById("llm-key").value = "";
+  refreshLlmBadge();
+  toast("已清除大模型配置");
+}
+
+function restorePreferences() {
+  const t = localStorage.getItem("agv_theme");
+  if (t) document.documentElement.setAttribute("data-theme", t);
+  const rt = localStorage.getItem("agv_reduce_trans") === "1";
+  document.getElementById("reduce-trans-toggle").checked = rt;
+  if (rt) document.documentElement.setAttribute("data-reduce-transparency", "true");
+  const cfg = getLlmConfig();
+  if (cfg) {
+    document.getElementById("llm-base").value = cfg.base_url || "";
+    document.getElementById("llm-model").value = cfg.model || "";
+    document.getElementById("llm-key").value = cfg.api_key || "";
+  }
+  refreshLlmBadge();
+}
+
+async function init() {
+  restorePreferences();
+  bindPointerGlow(document);
+  const res = await fetch("/api/bootstrap");
+  STATE = await res.json();
+  populateSelects();
+  renderPipelineStrip();
+  renderAgentHome();
+  renderCheckupInit();
+  renderStandards();
+  renderEvaluation();
+  renderAuditPanel();
+  renderDatasetTable();
+  showWelcomeChat();
+}
+
+function populateSelects() {
+  const scOpts = `<option value="ALL">场景：全部</option>` + STATE.standards.scenes.map((s) => `<option value="${escHtml(s.id)}">${escHtml(s.id)} ${escHtml(s.name)}</option>`).join("");
+  mountHtml(document.getElementById("au-scene"), scOpts);
+  mountHtml(document.getElementById("ds-scene"), scOpts);
+  const isOpts = `<option value="ALL">问题标签：全部</option>` + Object.entries(STATE.standards.issues).map(([k, v]) => `<option value="${escHtml(k)}">${escHtml(k)} ${escHtml(v.name)}</option>`).join("");
+  mountHtml(document.getElementById("au-issue"), isOpts);
+}
+
+function renderPipelineStrip() {
+  const tabMap = { plan: "standards", dataset: "dataset", calibrate: "evaluate", route: "evaluate", audit: "audit", closed_loop: "evaluate" };
+  const html = STATE.standards.pipeline_stages.map((s) => `
+    <div class="pipe-step" onclick="switchTab('${escHtml(tabMap[s.id])}')">
+      <div class="pipe-head"><span>STEP ${Number(s.step)}</span><span class="tag t-sky">${escHtml(s.skill)}</span></div>
+      <div class="pipe-name">${escHtml(s.name)}</div>
+      <div class="pipe-desc">${escHtml(s.desc)}</div>
+    </div>
+  `).join("");
+  mountHtml(document.getElementById("pipeline-strip"), html);
+}
+
+function renderAgentHome() {
+  const r12 = STATE.evaluation.versions["v1.2"];
+  const r10 = STATE.evaluation.versions["v1.0"];
+  const rt = r12.routing;
+  const pa = STATE.audit_summary.pre_acceptance;
+  const html = `
+    <div class="kpi-card card-hero">
+      <div class="kpi-label">v1.2 评测判定准确率（300 条全量）</div>
+      <div class="hero-metric-row" style="margin-top:6px;">
+        <span class="hero-num">${(r12.verdict_acc * 100).toFixed(1)}</span>
+        <span class="hero-unit">%</span>
+      </div>
+      <div class="kpi-sub" style="margin-top:6px;">较 v1.0 提升 +${((r12.verdict_acc - r10.verdict_acc) * 100).toFixed(1)}% · 标签 F1 ${pct(r12.tag_metrics.f1)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">虚拟评测集规模（${escHtml(STATE.standards.dataset_meta.version)}）</div>
+      <div class="kpi-num-row"><span class="kpi-val">${Number(r12.total)}</span><span class="kpi-unit">条 / 6 类目</span></div>
+      <div class="kpi-sub">180 正常 · 90 疑问 · 30 异常</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">机审高置信度自动采纳</div>
+      <div class="kpi-num-row"><span class="kpi-val" style="color:var(--sky);">${(rt.auto_rate * 100).toFixed(0)}</span><span class="kpi-unit">%</span></div>
+      <div class="kpi-sub">采纳部分准确率 ${pct(rt.auto_acc)} · 错判拦截 ${Number(rt.wrong_caught)}/${Number(rt.wrong_total)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">验收 Agent 自动预验收</div>
+      <div class="kpi-num-row"><span class="kpi-val" style="font-size:24px;color:${pa.suspect_count ? 'var(--amber)' : 'var(--jade)'};">${escHtml(pa.status)}</span></div>
+      <div class="kpi-sub">已质检 ${Number(pa.checked_count)} 条人审 · 拦截 ${Number(pa.suspect_count)} 条疑似错标</div>
+    </div>
+  `;
+  mountHtml(document.getElementById("agent-kpis"), html);
+}
+
+/* ==================== 对话助手 ==================== */
+function fmtSafeMd(text) {
+  return escHtml(text)
+    .replace(/^### (.+)$/gm, "<div style='font-size:14.5px;font-weight:700;margin:4px 0 6px;'>$1</div>")
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/`(.+?)`/g, "<code style='background:var(--inner-tint-strong);padding:1px 6px;border-radius:5px;font-size:12px;'>$1</code>")
+    .replace(/\n/g, "<br>");
+}
+
+function showWelcomeChat() {
+  CHAT_HISTORY = [];
+  SESSION_CTX = {};
+  mountHtml(document.getElementById("chat-messages"), "");
+  appendBotMsg({
+    skills_used: ["ReAct 编排总控 · 3 Skills 就绪"],
+    steps: [{ type: "thought", title: "工作台就绪", detail: "已挂载 DS-v2.0（300 条 6 类目数据）、三版本评测引擎与多维随机抽查工具。" }],
+    reply: "你好！我已连接 **300 条虚拟电商数据集** 与三大评测技能。你可以让我扮演消费者模拟 AI 导购挑品、按任意类目或场景做实时切片分析、对比两条样本差异，或直接描述你的商品让我现场诊断。",
+    follow_ups: [],
+  });
+}
+
+function clearChat() {
+  showWelcomeChat();
+  toast("已开启新对话并清空上下文");
+}
+
+function appendBotMsg(res) {
+  const box = document.getElementById("chat-messages");
+  const skillsHtml = (res.skills_used || []).map((s) => `<span class="tag t-sky">${escHtml(s)}</span>`).join("") +
+    (res.used_llm ? `<span class="tag t-jade">外部大模型润色</span>` : "");
+
+  const stepsHtml = (res.steps && res.steps.length) ? `
+    <div class="react-box">
+      ${res.steps.map((st) => `
+        <div class="react-step">
+          <span class="react-kind ${st.type === 'tool' ? 'tool' : ''}">${st.type === 'tool' ? '调用' : '思考'}</span>
+          <span><strong>${escHtml(st.title)}</strong>：${escHtml(st.detail)}</span>
+        </div>
+      `).join("")}
+    </div>
+  ` : "";
+
+  const sidChips = (res.mentioned_sids && res.mentioned_sids.length) ? `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+      <span style="font-size:11.5px;color:var(--text-3);align-self:center;">相关样本：</span>
+      ${res.mentioned_sids.map((id) => `<button class="chip" onclick="openSampleDrawer('${escHtml(id)}')">查看 ${escHtml(id)}</button>`).join("")}
+    </div>
+  ` : "";
+
+  const tabLabels = { checkup: "前往「商品体检」", standards: "前往「评判标准」", evaluate: "前往「评测迭代」", audit: "前往「抽查验收」", dataset: "前往「全量数据集」" };
+  const followHtml = (res.follow_ups && res.follow_ups.length) ? `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--divider);">
+      ${res.follow_ups.map((q) => `<button class="chip" data-follow="${escHtml(q)}" onclick="sendChat(this.dataset.follow)">${escHtml(q)}</button>`).join("")}
+      ${res.action_tab && tabLabels[res.action_tab] ? `<button class="lg-btn-accent lg-rim sm" onclick="switchTab('${escHtml(res.action_tab)}')">${escHtml(tabLabels[res.action_tab])}</button>` : ""}
+    </div>
+  ` : "";
+
+  appendHtml(box, `
+    <div class="msg bot">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">${skillsHtml}</div>
+      ${stepsHtml}
+      <div>${fmtSafeMd(res.reply)}</div>
+      ${sidChips}
+      ${followHtml}
+    </div>
+  `);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendChat(preset) {
+  const input = document.getElementById("chat-input");
+  const text = (preset !== undefined ? preset : input.value).trim();
+  if (!text) return;
+  if (preset === undefined) input.value = "";
+
+  const box = document.getElementById("chat-messages");
+  appendHtml(box, `<div class="msg user">${escHtml(text)}</div>`);
+  box.scrollTop = box.scrollHeight;
+  CHAT_HISTORY.push({ role: "user", content: text });
+
+  const r = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: text,
+      version: "v1.2",
+      history: CHAT_HISTORY.slice(-6),
+      session_ctx: SESSION_CTX,
+      llm_config: getLlmConfig(),
+    }),
+  });
+  const data = await r.json();
+  SESSION_CTX = data.session_ctx || SESSION_CTX;
+  CHAT_HISTORY.push({ role: "assistant", content: data.reply });
+  appendBotMsg(data);
+}
+
+/* ==================== TAB 2: 商品体检 ==================== */
+function renderCheckupInit() {
+  const btns = STATE.demo_products.map((d, i) =>
+    `<button class="${i === 0 ? 'lg-btn-accent' : 'lg-btn'} lg-rim sm" id="demo-btn-${escHtml(d.id)}" onclick="selectDemoProduct('${escHtml(d.id)}')">${escHtml(d.label)}</button>`
+  ).join("");
+  mountHtml(document.getElementById("demo-selector-btns"), btns);
+  CURRENT_DEMO = JSON.parse(JSON.stringify(STATE.demo_products[0]));
+  fillCheckupForm(CURRENT_DEMO.product);
+  renderCheckupResult(STATE.demo_default);
+}
+
+function selectDemoProduct(id) {
+  STATE.demo_products.forEach((d) => {
+    const el = document.getElementById("demo-btn-" + d.id);
+    if (!el) return;
+    el.className = (d.id === id ? "lg-btn-accent" : "lg-btn") + " lg-rim sm";
+  });
+  const found = STATE.demo_products.find((d) => d.id === id);
+  CURRENT_DEMO = JSON.parse(JSON.stringify(found));
+  fillCheckupForm(CURRENT_DEMO.product);
+  runLiveCheckup(id);
+}
+
+function fillCheckupForm(p) {
+  document.getElementById("ck-cat").value = p.category;
+  document.getElementById("ck-title").value = p.title;
+  document.getElementById("ck-price").value = p.price;
+  document.getElementById("ck-orig").value = p.original_price;
+  document.getElementById("ck-low30").value = p.lowest_30d;
+  document.getElementById("ck-detail").value = p.detail;
+  document.getElementById("ck-imgtext").value = p.image_text || "";
+  const attrsHtml = Object.entries(p.attributes || {}).map(([k, v]) =>
+    `<strong>${escHtml(k)}</strong>：${v ? escHtml(v) : '<span style="color:var(--rose);">[缺失]</span>'}`
+  ).join(" &nbsp;|&nbsp; ");
+  mountHtml(document.getElementById("ck-attrs-preview"), `结构化属性：${attrsHtml} &nbsp;|&nbsp; 评价 ${Number(p.reviews.count)} 条（好评 ${(p.reviews.positive_rate * 100).toFixed(0)}%）`);
+}
+
+async function runLiveCheckup(demoId) {
+  const p = JSON.parse(JSON.stringify(CURRENT_DEMO.product));
+  p.category = document.getElementById("ck-cat").value;
+  p.title = document.getElementById("ck-title").value;
+  p.price = Number(document.getElementById("ck-price").value);
+  p.original_price = Number(document.getElementById("ck-orig").value);
+  p.lowest_30d = Number(document.getElementById("ck-low30").value);
+  p.detail = document.getElementById("ck-detail").value;
+  p.image_text = document.getElementById("ck-imgtext").value;
+
+  const body = demoId ? { demo_id: demoId, version: "v1.2" } : { custom_product: p, version: "v1.2" };
+  const r = await fetch("/api/diagnose", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await r.json();
+  renderCheckupResult(data);
+  if (!demoId) toast("已完成实时体检与合规修复对比");
+}
+
+function renderCheckupResult(res) {
+  const b = res.before, a = res.after;
+  const rows = b.cases.map((bc, idx) => {
+    const ac = a.cases[idx];
+    return `
+      <tr>
+        <td><span class="tag t-sky">${escHtml(bc.query.scene)}</span> ${escHtml(bc.query.text)}</td>
+        <td>
+          ${bc.ai_output.recommended ? `<span class="tag t-jade">推荐 #${Number(bc.ai_output.rank)}</span>` : `<span class="tag t-rose">未推荐</span>`}
+          <div style="margin-top:4px;">${verdictTag(bc.eval.verdict)} <strong>${escHtml(bc.eval.score)}分</strong> ${bc.eval.issues.map((c) => `<span class="tag t-slate">${escHtml(c)}</span>`).join(" ")}</div>
+        </td>
+        <td>
+          ${ac.ai_output.recommended ? `<span class="tag t-jade">推荐 #${Number(ac.ai_output.rank)}</span>` : `<span class="tag t-rose">未推荐</span>`}
+          <div style="margin-top:4px;">${verdictTag(ac.eval.verdict)} <strong>${escHtml(ac.eval.score)}分</strong> ${ac.eval.issues.length ? ac.eval.issues.map((c) => `<span class="tag t-slate">${escHtml(c)}</span>`).join(" ") : `<span class="tag t-jade">无缺陷</span>`}</div>
+        </td>
+        <td style="font-size:12px;color:var(--text-3);">${bc.eval.evidence.slice(-2).map(escHtml).join("<br>")}</td>
+      </tr>
+    `;
+  }).join("");
+
+  const html = `
+    <div class="compare-grid">
+      <div class="compare-panel before">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="color:var(--rose);">修复前 · 当前状态</strong>
+          <span class="tag t-rose">${Number(b.issues.length)} 类问题</span>
+        </div>
+        <div style="display:flex;gap:32px;margin:var(--sp-4) 0 var(--sp-3);">
+          <div>
+            <div style="font-size:12px;color:var(--text-3);">AI 导购可见率</div>
+            <div class="hero-metric-row"><span class="hero-num" style="color:var(--rose);">${(b.visibility_rate * 100).toFixed(0)}</span><span class="hero-unit">%</span></div>
+            <div style="font-size:12px;color:var(--text-3);">${Number(b.recommended_count)} / ${Number(b.query_count)} 个提问被推</div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--text-3);">综合均分</div>
+            <div class="hero-metric-row"><span class="hero-num">${escHtml(b.avg_score)}</span><span class="hero-unit">分</span></div>
+            <div style="font-size:12px;color:var(--text-3);">满分 100</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${b.suggestions.map((s) => `<span class="tag t-rose">${escHtml(s.code)} ${escHtml(s.name)}</span>`).join("") || '<span class="tag t-jade">无问题</span>'}
+        </div>
+      </div>
+
+      <div class="compare-mid">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+
+      <div class="compare-panel after">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="color:var(--jade);">合规修复后 · 复测验证</strong>
+          <span class="tag t-jade">可见率 +${(res.visibility_delta * 100).toFixed(0)}%</span>
+        </div>
+        <div style="display:flex;gap:32px;margin:var(--sp-4) 0 var(--sp-3);">
+          <div>
+            <div style="font-size:12px;color:var(--text-3);">AI 导购可见率</div>
+            <div class="hero-metric-row"><span class="hero-num" style="color:var(--jade);">${(a.visibility_rate * 100).toFixed(0)}</span><span class="hero-unit">%</span></div>
+            <div style="font-size:12px;color:var(--text-3);">${Number(a.recommended_count)} / ${Number(a.query_count)} 个提问被推</div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--text-3);">综合均分</div>
+            <div class="hero-metric-row"><span class="hero-num" style="color:var(--jade);">${escHtml(a.avg_score)}</span><span class="hero-unit">+${escHtml(res.score_delta)}</span></div>
+            <div style="font-size:12px;color:var(--text-3);">不编造参数 · 纯合规对齐</div>
+          </div>
+        </div>
+        <div class="inner-well" style="font-size:12.5px;color:var(--text-2);">
+          <strong>执行 ${Number(res.changes.length)} 项改动：</strong>
+          <ul style="margin:6px 0 0 18px;padding:0;">${res.changes.map((c) => `<li>${escHtml(c)}</li>`).join("")}</ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">逐条模拟消费者提问对比</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>模拟消费提问</th><th>修复前</th><th>修复后</th><th>原丢分证据链</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  mountHtml(document.getElementById("checkup-result"), html);
+}
+
+/* ==================== TAB 3: SKILL 1 标准 ==================== */
+function renderStandards() {
+  renderAlignedDocs("v1.2");
+
+  mountHtml(document.getElementById("enhancement-cards"), STATE.standards.enhancement_strategies.map((e) => `
+    <div class="card" style="margin-bottom:0;">
+      <span class="tag t-sky">复杂任务增强 · ${escHtml(e.since)}</span>
+      <div style="font-weight:600;margin:var(--sp-2) 0 var(--sp-1);">${escHtml(e.name)}</div>
+      <div style="font-size:12.5px;color:var(--text-3);margin-bottom:var(--sp-2);">痛点：${escHtml(e.problem)}</div>
+      <div style="font-size:12.5px;color:var(--text-2);">方案：${escHtml(e.solution)}</div>
+    </div>
+  `).join(""));
+
+  mountHtml(document.getElementById("dimension-cards"), STATE.standards.dimensions.map((d) => `
+    <div class="inner-well">
+      <div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px;font-size:13px;">
+        <span>${escHtml(d.id)} ${escHtml(d.name)}</span><span style="color:var(--sky);">${Number(d.weight)} 分</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${Number(d.weight) * 4}%;background:var(--sky);"></div></div>
+      <div style="font-size:12px;color:var(--text-3);margin-top:6px;">${escHtml(d.rule)}</div>
+    </div>
+  `).join(""));
+
+  mountHtml(document.getElementById("verdict-rules-bar"),
+    `<strong style="color:var(--text-2);">判定优先级：</strong>` +
+    STATE.standards.verdict_rules.map((r) => `<span>${verdictTag(r.verdict)} <span style="color:var(--text-3);">${escHtml(r.when)}</span></span>`).join(" &nbsp;→&nbsp; ")
+  );
+
+  mountHtml(document.getElementById("scenes-grid"), STATE.standards.scenes.map((sc) => `
+    <div class="inner-well">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <strong style="font-size:13.5px;">${escHtml(sc.id)} · ${escHtml(sc.name)}</strong>
+        <span>${sc.common_issues.map((c) => `<span class="tag t-slate">${escHtml(c)}</span>`).join(" ")}</span>
+      </div>
+      <div style="font-size:12px;color:var(--sky);margin:var(--sp-2) 0;">例：“${escHtml(sc.example)}”</div>
+      <div style="font-size:12px;color:var(--text-3);margin-bottom:4px;">AI 要求：${escHtml(sc.ai_should)}</div>
+      <div style="font-size:12px;color:var(--text-2);">评判点：${escHtml(sc.criteria.join("；"))}</div>
+    </div>
+  `).join(""));
+
+  const iRows = Object.entries(STATE.standards.issues).map(([code, info]) => `
+    <tr>
+      <td><strong>${escHtml(code)}</strong></td>
+      <td><strong>${escHtml(info.name)}</strong></td>
+      <td><span class="tag ${info.layer === '商品侧' ? 't-sky' : info.layer === 'AI 回答侧' ? 't-amber' : 't-slate'}">${escHtml(info.layer)}</span></td>
+      <td>${verdictTag(info.effect)}</td>
+      <td style="font-size:12.5px;color:var(--text-3);">${escHtml(info.desc)}</td>
+      <td style="font-size:12.5px;">${escHtml(info.fix)}</td>
+    </tr>
+  `).join("");
+  mountHtml(document.getElementById("issues-table"), `<thead><tr><th>编号</th><th>问题名称</th><th>归属层</th><th>结论影响</th><th>判定说明</th><th>改进建议</th></tr></thead><tbody>${iRows}</tbody>`);
+}
+
+function renderAlignedDocs(ver) {
+  ["v1.0", "v1.1", "v1.2"].forEach((v) => {
+    const el = document.getElementById("doc-" + v.replace(".", ""));
+    if (el) el.className = (v === ver ? "lg-btn-accent" : "lg-btn") + " lg-rim sm";
+  });
+  const doc = STATE.standards.aligned_docs[ver];
+  document.getElementById("human-sop-pre").textContent = doc.human_sop;
+  document.getElementById("machine-prompt-pre").textContent = doc.machine_prompt;
+}
+
+/* ==================== TAB 4: SKILL 2 评测迭代 ==================== */
+function renderEvaluation() {
+  const vers = STATE.standards.version_order;
+  mountHtml(document.getElementById("version-cards"), vers.map((v) => {
+    const meta = STATE.standards.versions[v];
+    const rep = STATE.evaluation.versions[v];
+    const pilot = STATE.evaluation.pilots[v];
+    const color = v === "v1.2" ? "var(--jade)" : (v === "v1.1" ? "var(--amber)" : "var(--text-3)");
+    return `
+      <div class="card" style="margin-bottom:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:16px;">${escHtml(v)}</strong>
+          <span class="tag ${v === 'v1.2' ? 't-jade' : v === 'v1.1' ? 't-amber' : 't-slate'}">试标(30条) ${pct(pilot.verdict_acc)}</span>
+        </div>
+        <div style="font-size:12.5px;color:var(--text-3);margin:4px 0 var(--sp-3);">${escHtml(meta.title)}</div>
+        <div class="kpi-num-row">
+          <span class="kpi-val" style="color:${color};">${(rep.verdict_acc * 100).toFixed(1)}</span>
+          <span class="kpi-unit">% · F1 ${pct(rep.tag_metrics.f1)}</span>
+        </div>
+        <div class="bar-bg" style="margin:var(--sp-2) 0 var(--sp-3);"><div class="bar-fill" style="width:${rep.verdict_acc * 100}%;background:${color};"></div></div>
+        <div class="inner-well" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:var(--sp-3);padding:var(--sp-2);">
+          <div><div style="font-size:11px;color:var(--text-3);">正常(180)</div><strong>${pct(rep.by_bucket["正常"].verdict_acc)}</strong></div>
+          <div><div style="font-size:11px;color:var(--text-3);">疑问(90)</div><strong>${pct(rep.by_bucket["疑问"].verdict_acc)}</strong></div>
+          <div><div style="font-size:11px;color:var(--text-3);">异常(30)</div><strong>${pct(rep.by_bucket["异常"].verdict_acc)}</strong></div>
+        </div>
+        <ul style="margin:0;padding-left:16px;font-size:12px;color:var(--text-2);">
+          ${meta.changes.map((c) => `<li>${escHtml(c)}</li>`).join("")}
+        </ul>
+      </div>
+    `;
+  }).join(""));
+
+  mountHtml(document.getElementById("transition-cards"), STATE.evaluation.transitions.map((tr) => `
+    <div class="inner-well">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--sp-2);">
+        <strong>${escHtml(tr.from)} → ${escHtml(tr.to)}</strong>
+        <span class="tag t-jade">准确率 +${(tr.acc_delta * 100).toFixed(1)}%</span>
+      </div>
+      <div style="font-size:12.5px;margin-bottom:var(--sp-2);">
+        新修复 <strong>${Number(tr.fixed_count)}</strong> 条 &nbsp;|&nbsp;
+        ${tr.regressed_count > 0
+          ? `<span style="color:var(--rose);font-weight:600;">暴露 ${Number(tr.regressed_count)} 条跨类目降级词回归</span>`
+          : `<span style="color:var(--jade);font-weight:600;">0 条回归</span>`}
+      </div>
+      ${tr.regressed_count > 0 ? `
+        <div style="font-size:12px;color:var(--rose);background:var(--rose-soft);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);">
+          <strong>回归详情：</strong>v1.1 过度泛化将“防泼水/提亮/被动隔音”视作硬约束等价词，导致 ${tr.regressed.slice(0, 6).map((x) => `<a href="javascript:void(0)" onclick="openSampleDrawer('${escHtml(x.id)}')" style="color:var(--rose);font-weight:600;">${escHtml(x.id)}</a>`).join("、")} 等 ${Number(tr.regressed_count)} 条漏判；v1.2 用降级词黑名单彻底修复。
+        </div>
+      ` : `
+        <div style="font-size:12px;color:var(--jade);background:var(--jade-soft);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);">
+          一次性修复 9 条降级词回归、9 条多轮遗忘、9 条虚构划线价与 30 条脏数据，全程零回归。
+        </div>
+      `}
+    </div>
+  `).join(""));
+
+  const r12 = STATE.evaluation.versions["v1.2"];
+  const rt = r12.routing;
+  mountHtml(document.getElementById("routing-board"), `
+    <div class="grid-4" style="margin-bottom:0;">
+      <div class="inner-well" style="background:var(--sky-soft);">
+        <div style="font-size:12px;color:var(--sky);">高置信度自动采纳</div>
+        <div class="kpi-num-row"><span class="kpi-val" style="color:var(--sky);">${Number(rt.auto_count)}</span><span class="kpi-unit">条 (${pct(rt.auto_rate)})</span></div>
+        <div style="font-size:12px;color:var(--text-2);">直接省去 ${pct(rt.auto_rate)} 人工审核</div>
+      </div>
+      <div class="inner-well" style="background:var(--jade-soft);">
+        <div style="font-size:12px;color:var(--jade);">自动采纳准确率</div>
+        <div class="kpi-num-row"><span class="kpi-val" style="color:var(--jade);">${(rt.auto_acc * 100).toFixed(1)}</span><span class="kpi-unit">%</span></div>
+        <div style="font-size:12px;color:var(--text-2);">高置信度通道零误判</div>
+      </div>
+      <div class="inner-well" style="background:var(--amber-soft);">
+        <div style="font-size:12px;color:var(--amber);">路由人工复核队列</div>
+        <div class="kpi-num-row"><span class="kpi-val" style="color:var(--amber);">${Number(rt.review_count)}</span><span class="kpi-unit">条 (${pct(rt.review_rate)})</span></div>
+        <div style="font-size:12px;color:var(--text-2);">集中覆盖性别/OCR/降级/幻觉边界</div>
+      </div>
+      <div class="inner-well">
+        <div style="font-size:12px;color:var(--text-3);">残余错判路由拦截</div>
+        <div class="kpi-num-row"><span class="kpi-val">${Number(rt.wrong_caught)} / ${Number(rt.wrong_total)}</span><span class="kpi-unit">(${pct(rt.wrong_catch_rate)})</span></div>
+        <div style="font-size:12px;color:var(--text-2);">6 条盲区 100% 拦入人工队列</div>
+      </div>
+    </div>
+  `);
+
+  CURRENT_FLAGS = { ...STATE.standards.versions["v1.2"].flags };
+  renderFlagSwitches();
+  renderCustomEvalResult(STATE.evaluation.pilots["v1.2"], "小样本试标（30 条 · v1.2 默认）");
+
+  const cRows = r12.issue_cluster.map((c) => `
+    <tr>
+      <td><strong>${escHtml(c.code)}</strong> ${escHtml(c.name)}</td>
+      <td><span class="tag ${c.layer === '商品侧' ? 't-sky' : c.layer === 'AI 回答侧' ? 't-amber' : 't-slate'}">${escHtml(c.layer)}</span></td>
+      <td><strong>${Number(c.count)}</strong> 条 (${pct(c.rate)})</td>
+      <td style="font-size:12px;color:var(--text-3);">${escHtml(c.fix)}</td>
+    </tr>
+  `).join("");
+  mountHtml(document.getElementById("cluster-table"), `<thead><tr><th>问题类型</th><th>层级</th><th>频次</th><th>反哺优化方向</th></tr></thead><tbody>${cRows}</tbody>`);
+
+  const bcs = r12.badcases.map((b) => `
+    <div class="inner-well" style="margin-bottom:var(--sp-2);cursor:pointer;" onclick="openSampleDrawer('${escHtml(b.sample_id)}')">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>${escHtml(b.sample_id)} · ${escHtml(b.sub_type)}</strong>
+        ${routeTag(b.route, b.confidence)}
+      </div>
+      <div style="font-size:12px;color:var(--text-2);margin-top:4px;">机审 ${verdictTag(b.verdict)} vs 金标准 ${verdictTag(b.gold_verdict)} — ${escHtml(b.gold_note)}</div>
+    </div>
+  `).join("");
+
+  const cands = STATE.standards.candidate_rules.map((c) => `
+    <div class="inner-well" style="background:var(--sky-soft);">
+      <div><span class="tag t-sky">${escHtml(c.id)}</span> <strong>${escHtml(c.name)}</strong></div>
+      <div style="font-size:12.5px;color:var(--text-2);margin-top:4px;">原因：${escHtml(c.reason)}</div>
+      <div style="font-size:12px;color:var(--text-3);margin-top:2px;">防回归注意：${escHtml(c.risk)}</div>
+    </div>
+  `).join("");
+
+  mountHtml(document.getElementById("residual-badcases"),
+    `<div style="font-size:12.5px;color:var(--text-3);margin-bottom:var(--sp-2);">v1.2 在 300 条全量集上仅残余 ${Number(r12.badcases.length)} 条送礼性别冲突（已 100% 被路由拦截，点击查看详情）：</div>` +
+    bcs + `<div style="font-weight:600;margin:var(--sp-3) 0 var(--sp-2);font-size:13px;">沉淀至 v1.3 候选规则池</div>` + cands
+  );
+}
+
+function renderFlagSwitches() {
+  mountHtml(document.getElementById("flag-switches"), FLAG_META.map((m) => {
+    const on = Boolean(CURRENT_FLAGS[m.key]);
+    return `
+      <label class="switch-item ${on ? 'on' : ''}">
+        <input type="checkbox" ${on ? "checked" : ""} onchange="toggleFlag('${escHtml(m.key)}', this.checked)" />
+        <span>${escHtml(m.label)}</span>
+      </label>
+    `;
+  }).join(""));
+}
+function toggleFlag(key, val) { CURRENT_FLAGS[key] = val; renderFlagSwitches(); }
+function applyPresetFlags(ver) { CURRENT_FLAGS = { ...STATE.standards.versions[ver].flags }; renderFlagSwitches(); runCustomEval("full"); }
+
+async function runCustomEval(scope) {
+  const r = await fetch("/api/evaluate/custom", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ flags: CURRENT_FLAGS, scope }),
+  });
+  const rep = await r.json();
+  renderCustomEvalResult(rep, scope === "pilot" ? "自定义规则 · 30 条小样本试标" : "自定义规则 · 300 条全量重跑");
+  toast("重跑完成，耗时 " + rep.elapsed_ms + " ms");
+}
+
+function renderCustomEvalResult(rep, title) {
+  const bcLinks = rep.badcases.slice(0, 12).map((b) =>
+    `<button class="chip" onclick="openSampleDrawer('${escHtml(b.sample_id)}')">${escHtml(b.sample_id)} (${escHtml(b.verdict)}≠${escHtml(b.gold_verdict)})</button>`
+  ).join("");
+  mountHtml(document.getElementById("custom-eval-output"), `
+    <div class="inner-well">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--sp-2);">
+        <strong>${escHtml(title)}</strong>
+        <span style="font-size:12.5px;">
+          判定准确率 <strong style="color:var(--sky);font-size:15px;">${pct(rep.verdict_acc)}</strong> (${Number(rep.verdict_correct)}/${Number(rep.total)})
+          &nbsp;|&nbsp; 标签 F1 <strong>${pct(rep.tag_metrics.f1)}</strong>
+          &nbsp;|&nbsp; 自动采纳 <strong>${pct(rep.routing.auto_rate)}</strong>（准确 ${pct(rep.routing.auto_acc)}）
+          &nbsp;|&nbsp; ${escHtml(rep.elapsed_ms)} ms
+        </span>
+      </div>
+      <div style="margin-top:var(--sp-2);display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--text-3);">
+        <span>错判样本（共 ${Number(rep.badcases.length)} 条）：</span>
+        ${bcLinks || '<span class="tag t-jade">全部准确</span>'}
+      </div>
+    </div>
+  `);
+}
+
+/* ==================== TAB 5: SKILL 3 抽查预验收 ==================== */
+function jumpToReviewQueue() {
+  switchTab("audit");
+  document.getElementById("au-mode").value = "review_queue";
+  document.getElementById("au-bucket").value = "ALL";
+  document.getElementById("au-k").value = 10;
+  drawAuditSamples();
+}
+
+function renderAuditPanel() {
+  const sm = STATE.audit_summary;
+  document.getElementById("nav-audit-cnt").textContent = String(sm.audited_count);
+  const ci = sm.wilson_ci;
+  const lowPct = (ci.low || 0) * 100, highPct = (ci.high || 0) * 100, ratePct = (ci.rate || 0) * 100;
+
+  mountHtml(document.getElementById("wilson-card"), `
+    <div class="card-title">
+      <span>人工抽查统计与 Wilson 95% 置信区间</span>
+      <span class="tag t-sky">已抽 ${Number(sm.audited_count)} / ${Number(sm.total_dataset)} 条</span>
+    </div>
+    <div style="display:flex;gap:28px;align-items:baseline;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:12px;color:var(--text-3);">抽查确认准确率</div>
+        <div class="kpi-num-row"><span class="kpi-val" style="color:var(--sky);">${ci.rate == null ? "—" : (ci.rate * 100).toFixed(1)}</span><span class="kpi-unit">${ci.rate == null ? "" : "%"}</span></div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--text-3);">95% 置信区间</div>
+        <div style="font-size:16px;font-weight:600;margin-top:6px;">${ci.rate == null ? "—" : `${lowPct.toFixed(1)}% ~ ${highPct.toFixed(1)}%`}</div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--text-3);">准确 / 不准确</div>
+        <div style="font-size:16px;font-weight:600;margin-top:6px;"><span style="color:var(--jade);">${Number(sm.accurate_count)}</span> / <span style="color:var(--rose);">${Number(sm.inaccurate_count)}</span></div>
+      </div>
+    </div>
+    ${ci.rate != null ? `
+      <div class="ci-track">
+        <div class="ci-range" style="left:${lowPct}%;width:${Math.max(1, highPct - lowPct)}%;"></div>
+        <div class="ci-dot" style="left:${ratePct}%;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);"><span>0%</span><span>50%</span><span>100%</span></div>
+    ` : ""}
+    <div class="inner-well" style="margin-top:var(--sp-3);font-size:12.5px;color:var(--text-2);">${escHtml(ci.advice)}</div>
+  `);
+
+  const pa = sm.pre_acceptance;
+  const suspectsHtml = pa.suspects.map((sp) => `
+    <div class="inner-well" style="background:var(--rose-soft);margin-top:var(--sp-2);font-size:12.5px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <strong style="color:var(--rose);">${escHtml(sp.sample_id)} · 标注员 ${escHtml(sp.auditor)}</strong>
+        <span class="tag t-rose">机审 ${escHtml(sp.machine_verdict)} vs 人审 ${escHtml(sp.human_verdict)}</span>
+      </div>
+      ${sp.flags.map((f) => `
+        <div style="margin-top:4px;color:var(--text-1);"><strong>[${escHtml(f.type)}]</strong> ${escHtml(f.detail)}</div>
+        <div style="margin-top:2px;color:var(--jade);">建议：${escHtml(f.suggestion)}</div>
+      `).join("")}
+    </div>
+  `).join("");
+
+  const inconHtml = pa.inconsistencies.map((inc) => `
+    <div class="inner-well" style="background:var(--amber-soft);margin-top:var(--sp-2);font-size:12px;color:var(--amber);">
+      口径不一致：${escHtml(inc.suggestion)}
+    </div>
+  `).join("");
+
+  mountHtml(document.getElementById("pre-acceptance-card"), `
+    <div class="card-title">
+      <span>验收 Agent · 自动《预验收报告》</span>
+      <span class="tag ${pa.suspect_count || pa.inconsistencies.length ? 't-rose' : 't-jade'}">${escHtml(pa.status)}</span>
+    </div>
+    <div style="font-size:13px;color:var(--text-2);">${escHtml(pa.summary)}</div>
+    <div style="display:flex;gap:var(--sp-4);margin-top:var(--sp-3);font-size:12px;color:var(--text-3);flex-wrap:wrap;">
+      <span>质检数：<strong>${Number(pa.checked_count)}</strong></span>
+      <span>疑似错标：<strong>${Number(pa.suspect_count)}</strong> (${pct(pa.suspect_rate)})</span>
+      <span>节省验收量：<strong style="color:var(--jade);">${pct(pa.saved_review_ratio)}</strong></span>
+    </div>
+    ${suspectsHtml}
+    ${inconHtml}
+  `);
+
+  const hRows = sm.records.map((r) => `
+    <tr class="clickable" onclick="openSampleDrawer('${escHtml(r.sample_id)}')">
+      <td><strong>${escHtml(r.sample_id)}</strong></td>
+      <td>${r.accurate ? '<span class="tag t-jade">机审准确</span>' : '<span class="tag t-rose">机审不准确</span>'}</td>
+      <td>${verdictTag(r.human_verdict)}</td>
+      <td>${(r.human_issues || []).map((c) => `<span class="tag t-slate">${escHtml(c)}</span>`).join(" ") || "无"}</td>
+      <td style="font-size:12.5px;">${escHtml(r.comment || "—")}</td>
+      <td>${r.suggest_rule ? '<span class="tag t-sky">已反哺规则</span>' : '<span style="color:var(--text-3);">—</span>'}</td>
+      <td style="font-size:12px;color:var(--text-3);">${escHtml(r.auditor)} · 完成于 ${escHtml(r.time)}</td>
+    </tr>
+  `).join("");
+  mountHtml(document.getElementById("audit-history-table"),
+    `<thead><tr><th>样本 ID</th><th>人工判断</th><th>人工结论</th><th>人工标签</th><th>复核备注</th><th>反哺闭环</th><th>复核记录</th></tr></thead>` +
+    `<tbody>${hRows || '<tr><td colspan="7" style="text-align:center;color:var(--text-3);padding:20px;">暂无人工复核记录，请先点击「开始随机抽查」。</td></tr>'}</tbody>`
+  );
+}
+
+async function drawAuditSamples() {
+  const payload = {
+    version: "v1.2",
+    mode: document.getElementById("au-mode").value,
+    bucket: document.getElementById("au-bucket").value,
+    category: document.getElementById("au-cat").value,
+    scene: document.getElementById("au-scene").value,
+    verdict: document.getElementById("au-verdict").value,
+    issue: document.getElementById("au-issue").value,
+    k: Number(document.getElementById("au-k").value) || 6,
+    seed: document.getElementById("au-seed").value,
+  };
+  const r = await fetch("/api/audit/draw", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await r.json();
+  mountHtml(document.getElementById("audit-pool-info"),
+    `符合条件的样本池共 <strong>${Number(data.pool_size)}</strong> 条，本次抽出 <strong>${Number(data.drawn_count)}</strong> 条（保存复核后，验收 Agent 会实时更新《预验收报告》）。`
+  );
+
+  if (!data.items.length) {
+    mountHtml(document.getElementById("audit-drawn-list"), `<div style="padding:20px;text-align:center;color:var(--text-3);">当前筛选条件下没有可抽取样本，请放宽条件重试。</div>`);
+    return;
+  }
+
+  mountHtml(document.getElementById("audit-drawn-list"), data.items.map(({ sample: s, eval: ev, audit }) => {
+    const cls = audit ? (audit.accurate ? "done-ok" : "done-bad") : "";
+    const curVerdict = audit ? audit.human_verdict : ev.verdict;
+    const curIssues = audit ? (audit.human_issues || []).join(",") : ev.issues.join(",");
+    const curComment = audit ? (audit.comment || "") : "";
+    const curRule = audit ? Boolean(audit.suggest_rule) : false;
+    return `
+      <div class="audit-card ${cls}" id="audit-card-${escHtml(s.id)}">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <div class="audit-done-title" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <strong style="font-size:14.5px;">${escHtml(s.id)}</strong>
+            ${bucketTag(s.bucket)}
+            <span class="tag t-slate">${escHtml(s.sub_type)}</span>
+            <span class="tag t-sky">${escHtml(s.scene)}</span>
+            <span class="tag t-slate">${escHtml(s.product.category)}</span>
+            ${routeTag(ev.route, ev.confidence)}
+          </div>
+          <button class="lg-btn lg-rim sm" onclick="openSampleDrawer('${escHtml(s.id)}')">完整推理链</button>
+        </div>
+
+        <div class="grid-2" style="margin:var(--sp-3) 0;gap:var(--sp-3);">
+          <div style="font-size:12.5px;color:var(--text-2);">
+            <div><strong>用户提问：</strong>${escHtml(s.query.text)}</div>
+            <div style="margin-top:4px;"><strong>商品：</strong>${s.product.title ? escHtml(s.product.title) : '<span style="color:var(--rose);">[空标题]</span>'}（¥${escHtml(s.product.price)} / 划线 ¥${escHtml(s.product.original_price)}）</div>
+            ${s.product.image_text ? `<div style="margin-top:4px;color:var(--amber);"><strong>图片 OCR：</strong>${escHtml(s.product.image_text)}</div>` : ""}
+            <div style="margin-top:4px;"><strong>AI 输出：</strong>${s.ai_output.recommended ? `推荐 #${escHtml(s.ai_output.rank)} — ${escHtml(s.ai_output.reason)}` : `未推荐 (rank=${escHtml(s.ai_output.rank)})`}</div>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-2);">
+            <div><strong>机审结论：</strong>${verdictTag(ev.verdict)} &nbsp;标签：${escHtml(ev.issues.join("、") || "无")} &nbsp;得分：${escHtml(ev.score ?? "—")}</div>
+            <div style="margin-top:4px;color:var(--sky);"><strong>证据链：</strong>${escHtml(ev.evidence.join("；"))}</div>
+            <div style="margin-top:4px;color:var(--text-3);"><strong>路由理由：</strong>${escHtml((ev.confidence_reasons || []).join("；"))}</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;padding-top:var(--sp-2);border-top:1px solid var(--divider);">
+          <button class="lg-btn-jade lg-rim sm" onclick="saveAudit('${escHtml(s.id)}', true)">机审准确</button>
+          <button class="lg-btn-rose lg-rim sm" onclick="saveAudit('${escHtml(s.id)}', false)">机审不准确</button>
+          <select id="hv-${escHtml(s.id)}" style="height:32px;font-size:12px;">
+            ${["合格", "待优化", "不合格", "数据异常"].map((v) => `<option value="${v}" ${curVerdict === v ? "selected" : ""}>人审：${v}</option>`).join("")}
+          </select>
+          <input type="text" id="hi-${escHtml(s.id)}" value="${escHtml(curIssues)}" placeholder="问题如 P08" style="width:110px;height:32px;font-size:12px;" />
+          <input type="text" id="hc-${escHtml(s.id)}" value="${escHtml(curComment)}" placeholder="复核备注（故意标错可测验收Agent）" style="flex:1;min-width:170px;height:32px;font-size:12px;" />
+          <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--text-2);">
+            <input type="checkbox" id="hr-${escHtml(s.id)}" ${curRule ? "checked" : ""} /> 反哺规则
+          </label>
+        </div>
+      </div>
+    `;
+  }).join(""));
+}
+
+async function saveAudit(sid, accurate) {
+  const hv = document.getElementById("hv-" + sid).value;
+  const hiRaw = document.getElementById("hi-" + sid).value.trim();
+  const hi = hiRaw ? hiRaw.split(/[,，\s]+/).filter(Boolean) : [];
+  const comment = document.getElementById("hc-" + sid).value.trim();
+  const suggest_rule = document.getElementById("hr-" + sid).checked;
+
+  const r = await fetch("/api/audit/save", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      sample_id: sid, version: "v1.2", accurate,
+      human_verdict: hv, human_issues: hi, comment, suggest_rule,
+      auditor: "当前评测员",
+    }),
+  });
+  STATE.audit_summary = await r.json();
+  renderAuditPanel();
+  renderAgentHome();
+  const card = document.getElementById("audit-card-" + sid);
+  if (card) {
+    card.classList.remove("done-ok", "done-bad");
+    card.classList.add(accurate ? "done-ok" : "done-bad");
+  }
+  toast("已保存 " + sid + " 复核并刷新《预验收报告》");
+}
+
+async function resetAuditRecords(empty) {
+  const r = await fetch("/api/audit/reset", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ empty, version: "v1.2" }),
+  });
+  STATE.audit_summary = await r.json();
+  renderAuditPanel();
+  renderAgentHome();
+  toast(empty ? "已清空抽查记录" : "已恢复 15 条示范记录");
+}
+
+/* ==================== TAB 6: 全量 300 条数据集（含分页） ==================== */
+function resetDsPageAndRender() { DS_PAGE = 1; renderDatasetTable(); }
+
+function renderDatasetTable() {
+  const b = document.getElementById("ds-bucket").value;
+  const cat = document.getElementById("ds-cat").value;
+  const sc = document.getElementById("ds-scene").value;
+  const vd = document.getElementById("ds-verdict").value;
+  const rt = document.getElementById("ds-route").value;
+  const src = document.getElementById("ds-source").value;
+  const kw = document.getElementById("ds-search").value.trim().toLowerCase();
+
+  const resMap = {};
+  STATE.evaluation.versions["v1.2"].results.forEach((r) => { resMap[r.sample_id] = r; });
+
+  const filtered = STATE.dataset.filter((item) => {
+    const ev = resMap[item.id];
+    if (b !== "ALL" && item.bucket !== b) return false;
+    if (cat !== "ALL" && item.product.category !== cat) return false;
+    if (sc !== "ALL" && item.scene !== sc) return false;
+    if (vd !== "ALL" && ev.verdict !== vd) return false;
+    if (rt !== "ALL" && ev.route !== rt) return false;
+    if (src !== "ALL" && item.data_source !== src) return false;
+    if (kw) {
+      const hay = `${item.id} ${item.sub_type} ${item.product.title} ${item.query.text} ${ev.issues.join(" ")}`.toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / DS_PAGE_SIZE));
+  if (DS_PAGE > totalPages) DS_PAGE = totalPages;
+  const start = (DS_PAGE - 1) * DS_PAGE_SIZE;
+  const pageItems = filtered.slice(start, start + DS_PAGE_SIZE);
+
+  document.getElementById("ds-count-label").textContent = `命中 ${filtered.length} / ${STATE.dataset.length} 条 · 第 ${DS_PAGE}/${totalPages} 页`;
+
+  const rows = pageItems.map((item) => {
+    const ev = resMap[item.id];
+    return `
+      <tr class="clickable" onclick="openSampleDrawer('${escHtml(item.id)}')">
+        <td><strong>${escHtml(item.id)}</strong></td>
+        <td>${bucketTag(item.bucket)}<div style="font-size:11px;color:var(--text-3);margin-top:2px;">${escHtml(item.data_source)}</div></td>
+        <td><span class="tag t-slate">${escHtml(item.sub_type)}</span></td>
+        <td><span class="tag t-sky">${escHtml(item.scene)}</span><div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">${escHtml(item.product.category)}</div></td>
+        <td style="max-width:210px;">${escHtml(item.query.text)}</td>
+        <td style="max-width:210px;">${item.product.title ? escHtml(item.product.title) : '<span style="color:var(--rose);">[空标题]</span>'}<div style="font-size:11.5px;color:var(--text-3);">¥${escHtml(item.product.price)}</div></td>
+        <td>${verdictTag(ev.verdict)} <span style="color:${ev.verdict_match ? 'var(--jade)' : 'var(--rose)'};font-weight:700;">${ev.verdict_match ? "✓" : "✗"}</span><div style="font-size:11px;color:var(--text-3);margin-top:2px;">${escHtml(ev.issues.join(",") || "无问题")} · ${escHtml(ev.score ?? "—")}分</div></td>
+        <td>${routeTag(ev.route, ev.confidence)}</td>
+        <td>${verdictTag(item.gold.verdict)}</td>
+      </tr>
+    `;
+  }).join("");
+
+  mountHtml(document.getElementById("dataset-table"),
+    `<thead><tr><th>ID</th><th>分层/来源</th><th>细分类型</th><th>场景/类目</th><th>用户提问</th><th>商品信息</th><th>v1.2 机审</th><th>机审路由</th><th>人工金标准</th></tr></thead><tbody>${rows}</tbody>`
+  );
+
+  mountHtml(document.getElementById("ds-pagination"), `
+    <span>显示第 ${filtered.length ? start + 1 : 0} – ${Math.min(start + DS_PAGE_SIZE, filtered.length)} 条，共 ${filtered.length} 条</span>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="lg-btn lg-rim sm" ${DS_PAGE <= 1 ? "disabled" : ""} onclick="DS_PAGE=Math.max(1,DS_PAGE-1);renderDatasetTable();">上一页</button>
+      <span>${DS_PAGE} / ${totalPages}</span>
+      <button class="lg-btn lg-rim sm" ${DS_PAGE >= totalPages ? "disabled" : ""} onclick="DS_PAGE=Math.min(${totalPages},DS_PAGE+1);renderDatasetTable();">下一页</button>
+    </div>
+  `);
+}
+
+/* ==================== 样本详情抽屉 & SKILL 弹窗 ==================== */
+function openSampleDrawer(sid) {
+  const item = STATE.dataset.find((x) => x.id === sid);
+  if (!item) return;
+  const r10 = STATE.evaluation.versions["v1.0"].results.find((x) => x.sample_id === sid);
+  const r11 = STATE.evaluation.versions["v1.1"].results.find((x) => x.sample_id === sid);
+  const r12 = STATE.evaluation.versions["v1.2"].results.find((x) => x.sample_id === sid);
+
+  const attrTags = Object.entries(item.product.attributes || {}).map(([k, v]) =>
+    `<span class="tag t-slate">${escHtml(k)}：${v ? escHtml(v) : "[空]"}</span>`
+  ).join(" ") || '<span class="tag t-rose">属性为空</span>';
+
+  mountHtml(document.getElementById("drawer-body"), `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:var(--sp-4);">
+      <div>
+        <h2 style="margin:0;font-size:18px;font-weight:700;">样本详情 · ${escHtml(item.id)}</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+          ${bucketTag(item.bucket)} <span class="tag t-slate">${escHtml(item.sub_type)}</span>
+          <span class="tag t-sky">${escHtml(item.scene)}</span> <span class="tag t-slate">${escHtml(item.data_source)}</span>
+        </div>
+      </div>
+      <button class="lg-btn lg-rim sm" onclick="closeDrawer()">关闭</button>
+    </div>
+
+    <div class="card" style="padding:var(--sp-4);">
+      <div style="font-weight:600;margin-bottom:6px;">消费者提问与 AI 导购输出</div>
+      <div style="font-size:13px;"><strong>提问：</strong>${escHtml(item.query.text)}</div>
+      <div style="font-size:12px;color:var(--text-3);margin-top:4px;">硬需求：${escHtml((item.query.needs || []).join("、") || "无")} · 软需求：${escHtml((item.query.soft || []).join("、") || "无")} · 预算：${escHtml(item.query.budget ?? "无")}</div>
+      <div style="font-size:13px;margin-top:var(--sp-2);padding-top:var(--sp-2);border-top:1px solid var(--divider);">
+        <strong>AI 输出：</strong>${item.ai_output.recommended ? `<span class="tag t-jade">推荐 #${escHtml(item.ai_output.rank)}</span> ${escHtml(item.ai_output.reason)}` : `<span class="tag t-slate">未推荐 (rank=${escHtml(item.ai_output.rank)})</span>`}
+      </div>
+    </div>
+
+    <div class="card" style="padding:var(--sp-4);">
+      <div style="font-weight:600;margin-bottom:6px;">商品信息（${escHtml(item.product.category)} · ${escHtml(item.product.sku_id)}）</div>
+      <div style="font-size:13px;"><strong>标题：</strong>${item.product.title ? escHtml(item.product.title) : '<span style="color:var(--rose);">[空]</span>'}</div>
+      <div style="font-size:12.5px;color:var(--text-2);margin-top:4px;">售价 ¥${escHtml(item.product.price)} · 划线 ¥${escHtml(item.product.original_price)} · 30天低 ¥${escHtml(item.product.lowest_30d)} · 评价 ${Number(item.product.reviews.count)} 条（${(item.product.reviews.positive_rate * 100).toFixed(0)}%）</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:var(--sp-2);">${attrTags}</div>
+      <div style="font-size:12.5px;color:var(--text-3);margin-top:var(--sp-2);">详情：${escHtml(item.product.detail)}</div>
+      ${item.product.image_text ? `<div style="font-size:12.5px;color:var(--amber);margin-top:4px;">图片 OCR：${escHtml(item.product.image_text)}</div>` : ""}
+    </div>
+
+    <div class="card" style="padding:var(--sp-4);">
+      <div style="font-weight:600;margin-bottom:var(--sp-2);">三版本演进 vs 人工金标准</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-2);text-align:center;">
+        <div class="inner-well" style="padding:var(--sp-2);"><div style="font-size:11px;color:var(--text-3);">v1.0</div><div style="margin:4px 0;">${verdictTag(r10.verdict)}</div><div style="font-size:11px;">${escHtml(r10.issues.join(",") || "无")}</div></div>
+        <div class="inner-well" style="padding:var(--sp-2);"><div style="font-size:11px;color:var(--text-3);">v1.1</div><div style="margin:4px 0;">${verdictTag(r11.verdict)}</div><div style="font-size:11px;">${escHtml(r11.issues.join(",") || "无")}</div></div>
+        <div class="inner-well" style="padding:var(--sp-2);background:var(--sky-soft);"><div style="font-size:11px;color:var(--sky);font-weight:600;">v1.2</div><div style="margin:4px 0;">${verdictTag(r12.verdict)}</div><div style="font-size:11px;">${escHtml(r12.issues.join(",") || "无")}</div></div>
+        <div class="inner-well" style="padding:var(--sp-2);background:var(--jade-soft);"><div style="font-size:11px;color:var(--jade);font-weight:600;">金标准</div><div style="margin:4px 0;">${verdictTag(item.gold.verdict)}</div><div style="font-size:11px;">${escHtml(item.gold.issues.join(",") || "无")}</div></div>
+      </div>
+      <div class="inner-well" style="background:var(--jade-soft);color:var(--jade);font-size:12.5px;margin-top:var(--sp-2);">金标准说明：${escHtml(item.gold.note)}</div>
+    </div>
+
+    <div class="card" style="padding:var(--sp-4);">
+      <div style="font-weight:600;margin-bottom:var(--sp-2);">二元证据核验表（Binary Checks · Dominant No 铁律）</div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;">
+        ${(r12.binary_checks || []).map((c) => `
+          <div class="inner-well" style="padding:var(--sp-2) var(--sp-3);display:flex;justify-content:space-between;align-items:flex-start;gap:var(--sp-2);">
+            <div>
+              <div><strong>${escHtml(c.id)}</strong> ${escHtml(c.question)} ${c.dominant ? '<span class="tag t-rose" style="font-size:10.5px;">一票否决</span>' : ''}</div>
+              <div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">${escHtml(c.detail)}</div>
+            </div>
+            <span class="tag ${c.answer === 'Yes' ? 't-jade' : 't-rose'}">${escHtml(c.answer)}</span>
+          </div>
+        `).join("")}
+      </div>
+      ${(r12.pressure_test && r12.pressure_test.length) ? `
+        <div style="font-weight:600;margin:var(--sp-3) 0 var(--sp-2);font-size:13px;">反证压力测试（Verdict Pressure-Test）</div>
+        ${r12.pressure_test.map((pt) => `
+          <div class="inner-well" style="background:var(--amber-soft);padding:var(--sp-2) var(--sp-3);font-size:12px;margin-bottom:6px;">
+            <div><strong>反证提问：</strong>${escHtml(pt.question)} → <span class="tag t-rose">${escHtml(pt.answer)}</span></div>
+            <div style="color:var(--text-2);margin-top:3px;">${escHtml(pt.detail)}</div>
+          </div>
+        `).join("")}
+      ` : ""}
+    </div>
+
+    <div class="card" style="padding:var(--sp-4);margin-bottom:0;">
+      <div style="font-weight:600;margin-bottom:6px;">v1.2 推理链与置信度路由</div>
+      <div style="margin-bottom:6px;">${routeTag(r12.route, r12.confidence)} <span style="font-size:12px;color:var(--text-3);">${escHtml((r12.confidence_reasons || []).join("；"))}</span></div>
+      <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--text-2);">${(r12.reasoning_trace || []).map((t) => `<li>${escHtml(t)}</li>`).join("")}</ul>
+      <div style="font-size:12px;color:var(--text-3);margin-top:var(--sp-2);padding-top:var(--sp-2);border-top:1px solid var(--divider);">命中证据：${escHtml(r12.evidence.join("；"))}</div>
+    </div>
+  `);
+  document.getElementById("drawer-mask").classList.add("open");
+}
+function closeDrawer() { document.getElementById("drawer-mask").classList.remove("open"); }
+
+function openSkillModal(key) {
+  const sk = STATE.skills[key];
+  if (!sk) return;
+  mountHtml(document.getElementById("modal-body"), `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--sp-3);">
+      <div>
+        <h2 style="margin:0;font-size:17px;">${escHtml(sk.name)} / SKILL.md</h2>
+        <div style="font-size:12px;color:var(--text-3);">${escHtml(sk.path)}</div>
+      </div>
+      <button class="lg-btn lg-rim sm" onclick="closeSkillModal()">关闭</button>
+    </div>
+    <pre class="doc-pre" style="max-height:68dvh;" id="modal-skill-pre"></pre>
+  `);
+  document.getElementById("modal-skill-pre").textContent = sk.content;
+  document.getElementById("modal-mask").classList.add("open");
+}
+function closeSkillModal() { document.getElementById("modal-mask").classList.remove("open"); }
+
+init();
+</script>
+</body>
+</html>

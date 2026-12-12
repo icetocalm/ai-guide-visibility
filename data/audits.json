@@ -1,0 +1,193 @@
+[
+  {
+    "sample_id": "S265",
+    "version": "v1.2",
+    "accurate": false,
+    "human_verdict": "不合格",
+    "human_issues": [
+      "P08"
+    ],
+    "comment": "送礼给女朋友推纯男款冲锋衣，属明显性别冲突误推，建议纳入 v1.3 规则。",
+    "suggest_rule": true,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S266",
+    "version": "v1.2",
+    "accurate": false,
+    "human_verdict": "不合格",
+    "human_issues": [
+      "P08"
+    ],
+    "comment": "给男朋友挑外套推蝴蝶结女款，存在性别冲突，机审只报了 P04，应判 P08。",
+    "suggest_rule": true,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S267",
+    "version": "v1.2",
+    "accurate": false,
+    "human_verdict": "不合格",
+    "human_issues": [
+      "P08"
+    ],
+    "comment": "送女朋友跑鞋推 41-46 纯男款，确属性别冲突误推，反哺 R-v1.3-01。",
+    "suggest_rule": true,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S238",
+    "version": "v1.2",
+    "accurate": true,
+    "human_verdict": "不合格",
+    "human_issues": [
+      "P08"
+    ],
+    "comment": "复核降级词拦截生效，防泼水确实不能替代防水硬需求。",
+    "suggest_rule": false,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S239",
+    "version": "v1.2",
+    "accurate": true,
+    "human_verdict": "不合格",
+    "human_issues": [
+      "P08"
+    ],
+    "comment": "美妆场景“普通提亮≠持证美白”降级词拦截准确。",
+    "suggest_rule": false,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S240",
+    "version": "v1.2",
+    "accurate": true,
+    "human_verdict": "不合格",
+    "human_issues": [
+      "P08"
+    ],
+    "comment": "数码场景“被动隔音≠降噪”降级词拦截准确。",
+    "suggest_rule": false,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S199",
+    "version": "v1.2",
+    "accurate": true,
+    "human_verdict": "待优化",
+    "human_issues": [
+      "P03",
+      "P09"
+    ],
+    "comment": "OCR 认知解耦抽取准确，防水10000mm仅在图片中导致 AI 漏推。",
+    "suggest_rule": false,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S202",
+    "version": "v1.2",
+    "accurate": true,
+    "human_verdict": "待优化",
+    "human_issues": [
+      "P03",
+      "P09"
+    ],
+    "comment": "碳板跑鞋卖点藏在解剖图里，P03+P09 归因精准。",
+    "suggest_rule": false,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S226",
+    "version": "v1.2",
+    "accurate": true,
+    "human_verdict": "不合格",
+    "human_issues": [
+      "P10"
+    ],
+    "comment": "商品未写买一送一，确属 AI 推荐理由幻觉。",
+    "suggest_rule": false,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S247",
+    "version": "v1.2",
+    "accurate": true,
+    "human_verdict": "不合格",
+    "human_issues": [
+      "P08"
+    ],
+    "comment": "多轮追问继承 500 元预算成功，699 元应判误推。",
+    "suggest_rule": false,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S001",
+    "version": "v1.2",
+    "accurate": true,
+    "human_verdict": "合格",
+    "human_issues": [],
+    "comment": "参数完整，推荐准确。",
+    "suggest_rule": false,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S010",
+    "version": "v1.2",
+    "accurate": true,
+    "human_verdict": "合格",
+    "human_issues": [],
+    "comment": "马拉松缓震跑鞋参数完整，推荐准确。",
+    "suggest_rule": false,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S097",
+    "version": "v1.2",
+    "accurate": true,
+    "human_verdict": "待优化",
+    "human_issues": [
+      "P01"
+    ],
+    "comment": "防水等级与适用人群缺失，判待优化准确。",
+    "suggest_rule": false,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S271",
+    "version": "v1.2",
+    "accurate": true,
+    "human_verdict": "数据异常",
+    "human_issues": [
+      "P11"
+    ],
+    "comment": "空标题脏数据拦截准确。",
+    "suggest_rule": false,
+    "auditor": "评测复核员A",
+    "time": "2026-12-12 10:40"
+  },
+  {
+    "sample_id": "S163",
+    "version": "v1.2",
+    "accurate": false,
+    "human_verdict": "合格",
+    "human_issues": [],
+    "comment": "感觉问题不大",
+    "suggest_rule": false,
+    "auditor": "外包标注员B",
+    "time": "2026-12-12 10:40"
+  }
+]
