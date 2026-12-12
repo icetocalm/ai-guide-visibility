@@ -1,5 +1,7 @@
 # AI 导购可见性助手（电商 AI 导购 · 评测与经营工作台）
 
+> **在线体验地址（GitHub Pages，免安装直接浏览）：** https://icetocalm.github.io/ai-guide-visibility/
+
 面向对话式购物场景（如淘宝 AI 万能搜、AI 购物助手）的**商家可见性诊断与全链路评测工作台**。
 
 将 **3 个独立 Skill** 嵌入同一个 **ReAct 智能助手 Agent**，完整落地 **6 步大厂 AI 评测闭环**：
