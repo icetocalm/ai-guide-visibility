@@ -336,6 +336,20 @@
     return { before, after, changes, visibility_delta: +(after.visibility_rate - before.visibility_rate).toFixed(4), score_delta: +(after.avg_score - before.avg_score).toFixed(1) };
   }
 
+  const PLAIN_ISSUE = {
+    P01: ["参数没填全", "把商品规格、材质、适用人群等必填项补齐"],
+    P02: ["标题和实际材质对不上", "按真实材质修改标题，避免夸大"],
+    P03: ["核心卖点只写在图片里", "把图片角标上的参数和卖点抄进正文前几行"],
+    P04: ["没写清楚适合什么场景/人群", "补充买家常搜的使用场景和适用人群"],
+    P05: ["真实评价偏少或好评率不高", "引导老客在评价里写清使用体验"],
+    P06: ["用了违禁极限词", "删掉“最 / 第一 / TOP1 / 绝对”等夸大用语"],
+    P07: ["划线原价虚高", "把划线价调回近 30 天真实成交价附近"],
+    P08: ["推荐错商品了", "收紧硬条件核对，不达标的商品绝不推荐"],
+    P09: ["好商品没被搜出来", "补全文字卖点和场景词，让 AI 能读懂商品"],
+    P10: ["推荐理由瞎编卖点", "让 AI 只引用商品原文里的真实信息写理由"],
+    P11: ["原始数据本身有问题", "先清洗空标题、乱码或错误价格再评测"],
+  };
+
   async function chatJS(payload) {
     const msg = String(payload.message || "").trim();
     const ctx = payload.session_ctx || {};
@@ -351,27 +365,39 @@
     const scenes = [...new Set([...msg.toUpperCase().matchAll(/\bS([1-9])\b/g)].map((m) => "S" + m[1]))];
     const issues = [...new Set([...msg.toUpperCase().matchAll(/P(\d{2})/g)].map((m) => "P" + m[1]))];
 
-    let reply = "", skills = [], steps = [], sidsOut = [], followUps = [], tab = "agent";
+    let outline = [], summary = "", blocks = [], reply = "", sidsOut = [], followUps = [], tab = "";
 
     if (sids.length >= 2) {
-      skills = ["Skill ① 评判标准", "Skill ② 三版本对比引擎"]; tab = "dataset"; sidsOut = sids.slice(0, 4);
-      steps = [{ type: "thought", title: "识别多样本对比意图", detail: `拉取 ${sidsOut.join("、")} 的三版本轨迹` }, { type: "tool", title: `call skill2.compare(${sidsOut.join(",")})`, detail: "对比 v1.0 / v1.1 / v1.2 裁决与路由" }];
-      reply = `### 样本横向对比（${sidsOut.join(" vs ")}）\n` + sidsOut.map((id) => {
+      sidsOut = sids.slice(0, 3); tab = "dataset";
+      outline = [`调出 ${sidsOut.join(" 与 ")} 的商品信息和买家提问`, "逐一核对各自遇到的问题与版本变化", "整理横向对比结论"];
+      const cards = sidsOut.map((id) => {
         const d = dsMap[id], a = r10Map[id], b = r11Map[id], c = r12Map[id];
-        if (!d) return "";
-        return `- **${id}**（${d.sub_type} · ${d.product.category}）：v1.0 \`${a.verdict}\` → v1.1 \`${b.verdict}\` → v1.2 **\`${c.verdict}\`**（金标准 \`${d.gold.verdict}\`，置信度 ${c.confidence} / ${c.route}）。${d.gold.note}`;
-      }).join("\n");
-      followUps = ["查看 v1.1 为什么会出现 9 条回归", "分析数码配件类目问题", "扮演消费者挑冲锋衣"];
+        if (!d) return null;
+        const pi = c.issues.map((k) => (PLAIN_ISSUE[k] ? PLAIN_ISSUE[k][0] : k)).join("、") || "信息规范，没发现问题";
+        return {
+          title: `${id} · ${d.product.category}`, subtitle: d.product.title || "（标题缺失）",
+          badge: c.verdict, tone: c.verdict === "合格" ? "jade" : (c.verdict === "待优化" ? "amber" : "rose"),
+          points: [`买家问：${d.query.text}`, `发现的问题：${pi}`, `三个版本变化：${a.verdict} → ${b.verdict} → ${c.verdict}`, `原因：${d.gold.note}`],
+        };
+      }).filter(Boolean);
+      summary = `对比了 ${sidsOut.join(" 和 ")}：一款代表容易踩坑的边界问题，另一款代表需要人工把关的新情况。`;
+      blocks = [{ type: "compare", title: "样本核心对比", items: cards }, { type: "advice", title: "一句话结论", text: "既要拦住文字擦边球，也要把系统拿不准的边界交给人工复核。" }];
+      followUps = ["扮演消费者：帮我挑 500 以内露营防水冲锋衣", "6 大类目哪一类表现最好？", "帮我写一条露营冲锋衣好卖点"];
     } else if (sids.length === 1 && dsMap[sids[0]]) {
-      const id = sids[0], d = dsMap[id], a = r10Map[id], b = r11Map[id], c = r12Map[id];
-      skills = ["Skill ① 评判标准", "Skill ② 单条归因引擎"]; tab = "dataset"; sidsOut = [id];
-      steps = [{ type: "thought", title: `定位样本 ${id}`, detail: `${d.bucket} / ${d.sub_type} / ${d.scene}` }, { type: "tool", title: `call skill2.inspect('${id}')`, detail: `v1.2 结论=${c.verdict}，路由=${c.route}` }];
-      reply = `### 样本 ${id} 深度诊断\n- **提问**：「${d.query.text}」\n- **商品**：${d.product.title || "[空]"}（¥${d.product.price}）\n- **三版本演进**：v1.0 \`${a.verdict}\` → v1.1 \`${b.verdict}\` → v1.2 **\`${c.verdict}\`**（置信度 **${c.confidence}** → **${c.route}**）\n- **金标准**：**${d.gold.verdict}** —— ${d.gold.note}`;
-      followUps = [`同类目「${d.product.category}」还有哪些高发问题？`, "对比 S238 和 S265"];
+      const id = sids[0], d = dsMap[id], a = r10Map[id], c = r12Map[id];
+      sidsOut = [id]; tab = "dataset";
+      outline = [`读取样本 ${id} 的商品详情与买家提问`, "按现行标准检查是否存在丢分或误推", "整理具体原因与改进办法"];
+      summary = `${id}（${d.product.category}）当前结论为「${c.verdict}」，${d.gold.note}`;
+      blocks = [
+        { type: "metrics", items: [{ label: "当前结论", value: c.verdict, tone: c.verdict === "合格" ? "jade" : "rose" }, { label: "历史变化", value: `${a.verdict} → ${c.verdict}`, tone: "sky" }, { label: "处理方式", value: c.route === "自动采纳" ? "系统直接通过" : "转人工复核", tone: "amber" }] },
+        { type: "list", title: "建议怎么改", tone: "jade", items: c.issues.map((k) => `${PLAIN_ISSUE[k][0]}：${PLAIN_ISSUE[k][1]}`) },
+      ];
+      followUps = ["对比 S238 和 S265", `看看${d.product.category}还有哪些常见问题`];
     } else if (/扮演|消费者|帮我挑|帮我买|推荐/.test(msg)) {
-      skills = ["AI 导购实时召回模拟", "Skill ① 合规过滤"]; tab = "checkup";
+      tab = "checkup";
       const kws = ["冲锋衣", "防水", "露营", "面霜", "敏感肌", "跑鞋", "缓震", "快充", "氮化镓", "耳机", "降噪", "连衣裙", "取暖器"].filter((w) => msg.includes(w));
       const mB = msg.match(/(\d{2,4})/); const bdg = mB ? Number(mB[1]) : null;
+      outline = [`拆解你的要求（${kws.join("、") || "高性价比"}，${bdg ? bdg + "元以内" : "不限预算"}）`, "从 300 款商品中筛出信息写清楚的达标款", "剔除超预算、夸大词或把卖点藏在图里的款式", "整理推荐清单和落选原因"];
       const top = [], out = [], seen = new Set();
       for (const d of BOOT.dataset) {
         const p = d.product, ev = r12Map[d.id];
@@ -380,101 +406,87 @@
         if (kws.length && !kws.some((k) => txt.includes(k))) continue;
         seen.add(p.title);
         if ((bdg && p.price > bdg) || ev.issues.includes("P06") || ev.issues.includes("P03")) {
-          if (out.length < 3) out.push({ id: d.id, title: p.title, price: p.price, why: (bdg && p.price > bdg) ? `超预算 ¥${bdg}` : (ev.issues.includes("P06") ? "含广告法极限词（P06）" : "卖点藏图（P03）") });
-        } else if (top.length < 3) top.push({ id: d.id, title: p.title, price: p.price });
+          if (out.length < 3) out.push({ id: d.id, title: p.title, price: p.price, why: (bdg && p.price > bdg) ? `标价 ${p.price} 元超过预算` : (ev.issues.includes("P06") ? "带了违禁夸大词，被压低曝光" : "卖点只写在图片里，AI 读不到") });
+        } else if (top.length < 3) top.push({ id: d.id, title: p.title, price: p.price, rev: p.reviews.count, rate: Math.round(p.reviews.positive_rate * 100) });
       }
       sidsOut = top.map((x) => x.id).concat(out.map((x) => x.id));
-      steps = [{ type: "thought", title: "切换消费者视角", detail: `意图词：${kws.join("、") || "综合"}，预算：${bdg || "不限"}` }, { type: "tool", title: "call guide.retrieve_and_rank(pool=300)", detail: `召回 Top ${top.length}，拦截反面教材 ${out.length} 个` }];
-      reply = `### 消费者视角 AI 导购模拟结果\n**推荐进 Top ${top.length}：**\n` + top.map((x, i) => `${i + 1}. **${x.title}**（\`${x.id}\` · ¥${x.price}）`).join("\n") +
-        (out.length ? `\n\n**被 AI 导购淘汰的反面教材：**\n` + out.map((x) => `- \`${x.id}\` ${x.title}（¥${x.price}）—— 落选原因：${x.why}`).join("\n") : "");
-      followUps = ["分析数码配件类目高发问题", "对比 S238 和 S265", "体检一款问题冲锋衣"];
-    } else if (/抽查|预验收|验收|复核/.test(msg)) {
-      skills = ["Skill ③ 随机抽查与自动预验收"]; tab = "audit";
-      const sm = buildAuditSummaryJS(), pa = sm.pre_acceptance;
-      const dr = drawAuditJS({ mode: "random", k: 5, category: cats[0] || "ALL" });
-      sidsOut = dr.items.map((x) => x.sample.id);
-      steps = [{ type: "thought", title: "执行抽查与预验收查询", detail: `类目=${cats[0] || "全部"}，抽样 5 条` }, { type: "tool", title: "call skill3.pre_acceptance()", detail: `已检 ${pa.checked_count} 条，疑似错标 ${pa.suspect_count} 条` }];
-      reply = `### 核心结论（抽查与自动预验收）\n已抽出 5 条样本：\`${sidsOut.join("、")}\`。验收 Agent 质检了 **${pa.checked_count}** 条人审，状态 **【${pa.status}】**：${pa.summary}`;
-      followUps = ["对比 S238 和 S265", "查看 v1.1 为什么出现 9 条回归"];
+      summary = `按你的要求挑出了 ${top.length} 款最稳妥的商品，也顺手列出了 ${out.length} 款没被选上的同类商品，方便对照看原因。`;
+      blocks = [{ type: "metrics", items: [{ label: "筛选商品池", value: "300 款", tone: "sky" }, { label: "优先推荐", value: `${top.length} 款`, tone: "jade" }, { label: "同类落选", value: `${out.length} 款`, tone: "amber" }] }];
+      if (top.length) blocks.push({ type: "list", title: "优先推荐的前 3 款", tone: "jade", items: top.map((x) => `【${x.id}】${x.title} — 售价 ${x.price} 元，${x.rev} 条评价（好评 ${x.rate}%）`) });
+      if (out.length) blocks.push({ type: "list", title: "为什么这几款没选上？", tone: "rose", items: out.map((x) => `【${x.id}】${x.title}（${x.price} 元）—— ${x.why}`) });
+      blocks.push({ type: "advice", title: "给商家的启发", text: "把图片里的关键参数抄进正文，同时去掉夸大词，很多落选款都能立刻被 AI 推荐出来。" });
+      followUps = ["体检一款问题冲锋衣看怎么改", "帮我写一条露营冲锋衣好卖点", "数码配件类目现在哪些问题最多？"];
+    } else if (/哪类|哪个类目|最好|最差|排名|排行|类目对比/.test(msg)) {
+      tab = "evaluate";
+      const rows = Object.entries(ev12.by_category).sort((a, b) => b[1].verdict_acc - a[1].verdict_acc);
+      outline = ["按 6 大商品类目汇总全部 300 条记录", "对比各类目的评判准确率", "标出最稳的类目和下一步改进重点"];
+      summary = `6 大类目里，${rows[0][0]}、${rows[1][0]}、${rows[2][0]} 三个类目全部达到 100% 准确；仅有 6 条送礼性别冲突样本留给人工把关。`;
+      blocks = [
+        { type: "metrics", items: [{ label: "总记录数", value: "300 条", tone: "sky" }, { label: "满分准确类目", value: `${rows.filter(([, s]) => s.verdict_acc >= 1).length} / 6 个`, tone: "jade" }, { label: "整体准确率", value: "98.0%", tone: "jade" }] },
+        { type: "list", title: "6 大类目准确率一览", tone: "sky", items: rows.map(([c, st], i) => `${i + 1}. ${c}：准确率 ${(st.verdict_acc * 100).toFixed(1)}%（共 ${st.total} 条）`) },
+      ];
+      followUps = ["对比 S238 和 S265", "数码配件类目现在有哪些高发问题？"];
+    } else if (/写一条|帮我写|写文案|写标题|文案|卖点|合规|违禁词|广告法/.test(msg)) {
+      tab = "checkup";
+      const hit = S.extreme_base.concat(S.extreme_ext).filter((w) => msg.includes(w));
+      outline = ["整理买家向 AI 导购提问的高频词", "排查是否存在容易限流的夸大违禁词", "给出“好标题 vs 坏标题”直接对照"];
+      if (hit.length) {
+        summary = `这句话里含违禁词「${hit.join("、")}」，会被系统压低曝光，建议换成具体实测参数。`;
+        blocks = [{ type: "advice", title: "改写建议", text: "删掉绝对化修饰，改为可核对的数字和使用场景，例如“实测 10000mm 压胶防水 · 周末露营防风”。" }];
+      } else {
+        summary = "想让 AI 导购一眼选中你的商品，按「是什么 + 硬参数 + 什么时候用 + 谁能用」四个要素写清楚就行。";
+        blocks = [
+          { type: "compare", title: "好标题 vs 容易被漏掉的标题", items: [
+            { title: "不推荐写法", subtitle: "新款网红爆款TOP1超好看户外外套", badge: "容易被漏推", tone: "rose", points: ["带了违禁词 TOP1，会被过滤", "没写防水等级，也没写使用场景"] },
+            { title: "推荐写法", subtitle: "三合一防风防水冲锋衣｜10000mm压胶｜露营徒步｜男女同款", badge: "高可见率", tone: "jade", points: ["参数带具体数字，精准匹配筛选", "写清露营场景，零夸大词也更少退货"] },
+          ] },
+        ];
+      }
+      followUps = ["去商品体检看修复前后效果", "扮演消费者：帮我挑 500 以内露营防水冲锋衣"];
     } else if (cats.length || scenes.length || issues.length) {
-      skills = ["Skill ② 300条动态切片分析", "data-analysis 防幻觉契约"]; tab = "dataset";
+      tab = "dataset";
       let sub = ev12.results;
       if (cats.length) sub = sub.filter((r) => cats.includes(r.category));
       if (scenes.length) sub = sub.filter((r) => scenes.includes(r.scene));
       if (issues.length) sub = sub.filter((r) => issues.some((i) => r.issues.includes(i)));
+      const label = [cats.join("/"), scenes.join("/"), issues.join("/")].filter(Boolean).join(" · ");
+      outline = [`筛选「${label}」对应的全部记录`, "统计最常出现的几个丢分原因", "整理成可直接落地的整改重点"];
       const ok = sub.filter((r) => r.verdict_match).length;
       const rev = sub.filter((r) => r.route === "人工复核").length;
       const cnt = {}; sub.forEach((r) => r.issues.forEach((c) => { cnt[c] = (cnt[c] || 0) + 1; }));
       const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 4);
-      sidsOut = sub.slice(0, 5).map((r) => r.sample_id);
-      const label = [cats.join("/"), scenes.join("/"), issues.join("/")].filter(Boolean).join(" × ");
-      steps = [{ type: "thought", title: "构造多维查询切片", detail: label }, { type: "tool", title: `call skill2.slice_analytics(${label})`, detail: `命中 ${sub.length} 条，准确率 ${(ok / Math.max(1, sub.length) * 100).toFixed(1)}%` }];
-      reply = `### 核心结论（${label}）\n在 300 条数据中命中 **${sub.length}** 条，v1.2 准确率 **${(ok / Math.max(1, sub.length) * 100).toFixed(1)}%**（${ok}/${sub.length}），路由人工复核 **${rev}** 条。\n- **高频问题 Top 聚类**：${top.map(([c, n]) => `\`${c}\` ${S.issues[c].name}（${n}条）`).join("、") || "无"}\n- **优先建议**：${top.length ? S.issues[top[0][0]].fix : "保持常态化抽查。"}`;
-      followUps = [`分析代表样本 ${sidsOut[0] || "S238"}`, "扮演消费者挑冲锋衣", "查看 v1.1 回归复盘"];
-    } else if (/体检|冲锋衣|面霜|跑鞋|快充|我卖/.test(msg)) {
-      skills = ["Skill ① 评判标准", "商家可见性体检引擎"]; tab = "checkup";
-      const did = msg.includes("面霜") ? "DEMO-02" : (msg.includes("连衣裙") ? "DEMO-03" : (msg.includes("跑鞋") ? "DEMO-04" : (msg.includes("快充") ? "DEMO-05" : "DEMO-01")));
-      const d = BOOT.demo_comparisons[did];
-      steps = [{ type: "thought", title: "运行商家商品体检与合规修复", detail: `载入 ${did} 对比修复前后可见率` }, { type: "tool", title: `call merchant.diagnose('${did}')`, detail: `${Math.round(d.before.visibility_rate * 100)}% → ${Math.round(d.after.visibility_rate * 100)}%` }];
-      reply = `### 商品可见性体检结论\n「**${d.before.product.title}**」修复前可见率 **${Math.round(d.before.visibility_rate * 100)}%**（均分 ${d.before.avg_score}），执行 ${d.changes.length} 项合规整改后跃升至 **${Math.round(d.after.visibility_rate * 100)}%**（均分 **${d.after.avg_score}**）。\n- 关键改动：${d.changes.slice(0, 3).join("；")}`;
-      followUps = ["前往商品体检修改字段实时测", "分析户外服饰类目高发问题"];
-    } else if (/哪类|排行|排名|最好|最差|分布/.test(msg)) {
-      skills = ["Skill ② 全库排行统计"]; tab = "evaluate";
-      const rows = Object.entries(ev12.by_category).sort((a, b) => b[1].verdict_acc - a[1].verdict_acc);
-      steps = [{ type: "tool", title: "call skill2.rank_by_category()", detail: "统计 300 条 6 类目表现" }];
-      reply = "### 6 大类目 v1.2 准确率排行\n" + rows.map(([c, st], i) => `${i + 1}. **${c}**：**${(st.verdict_acc * 100).toFixed(1)}%**（${st.verdict_correct}/${st.total}）`).join("\n");
-      followUps = ["分析户外服饰高发问题", "对比 S238 和 S265"];
-    } else if (/文案|卖点|标题|主图|合规|违禁词|广告法/.test(msg)) {
-      skills = ["Skill ① 合规与文案顾问"]; tab = "checkup";
-      const hit = S.extreme_base.concat(S.extreme_ext).filter((w) => msg.includes(w));
-      steps = [{ type: "thought", title: "文案合规与召回结构分析", detail: hit.length ? `检出极限词 ${hit.join("、")}` : "生成高可见性卖点结构" }];
-      reply = hit.length
-        ? `### 合规预警\n命中广告法极限词：\`${hit.join("、")}\`（触发 P06 一票否决），建议删去并改写为可验证参数 + 具体使用场景。`
-        : "### 高可见性标题/卖点公式\n**`核心品类 + 可验证硬参数 + 使用场景 + 目标人群`**\n- 户外示例：`三合一防风防水冲锋衣｜10000mm全压胶｜周末露营/徒步｜男女同款`\n- 避坑：切勿把核心参数只藏在图片角标（P03），也不要用 `TOP1 / 最 / 第一` 等极限词（P06）。";
-      followUps = ["体验商品一键体检修复", "扮演消费者：帮我挑 500 以内露营防水冲锋衣"];
-    } else if (/大促|双11|双12|退货|全站推|roi|ROI|利润|定价/.test(msg)) {
-      skills = ["电商导购经营顾问"]; tab = "checkup";
-      steps = [{ type: "thought", title: "关联电商经营与导购可见性", detail: "分析大促价格真实性、退货率与自然流量协同" }];
-      reply = "### 电商经营与 AI 导购协同要点\n- **降退货 + 提可见**：消除材质夸大（P02）与降级词误导（防泼水≠防水），同时降低货不对板退货率并提升 AI 推荐权重。\n- **大促价格合规**：划线价超过近 30 天最低价 2 倍会触发 P07 红线，被 AI 比价助手直接过滤。";
-      followUps = ["体验商品一键体检修复", "6 大类目准确率排行"];
-    } else if (payload.llm_config && payload.llm_config.api_key && payload.llm_config.model) {
-      skills = ["外部大模型自由对话"]; tab = "agent";
-      steps = [{ type: "tool", title: `call llm.chat(${payload.llm_config.model})`, detail: "开放问题直连大模型自由回复" }];
-      reply = "";
+      sidsOut = sub.slice(0, 4).map((r) => r.sample_id);
+      summary = `「${label}」共找到 ${sub.length} 条记录，评判准确率 ${(ok / Math.max(1, sub.length) * 100).toFixed(1)}%，最常见的问题是「${top.length && PLAIN_ISSUE[top[0][0]] ? PLAIN_ISSUE[top[0][0]][0] : "整体达标"}」。`;
+      blocks = [
+        { type: "metrics", items: [{ label: "命中记录", value: `${sub.length} 条`, tone: "sky" }, { label: "评判准确", value: `${(ok / Math.max(1, sub.length) * 100).toFixed(1)}%`, tone: "jade" }, { label: "转人工复核", value: `${rev} 条`, tone: "amber" }] },
+        { type: "list", title: "最常遇到的问题", tone: "amber", items: top.map(([c, n]) => `${PLAIN_ISSUE[c][0]}（出现 ${n} 次）—— ${PLAIN_ISSUE[c][1]}`) },
+      ];
+      followUps = ["6 大类目哪一类表现最好？", "扮演消费者：帮我挑 500 以内露营防水冲锋衣"];
     } else {
-      skills = ["AI 导购助手"]; tab = "evaluate";
-      const rt = ev12.routing;
-      sidsOut = ["S238", "S265"];
-      steps = [{ type: "thought", title: "开放问题检索", detail: "本地模式已结合 300 条评测与商品库响应" }];
-      reply = `收到你的问题：「${msg}」。\n当前为离线演示模式（可在右上角设置填入外部大模型 Base URL + Model + Key 解锁全开放对话）。\n当前库概况：300 条 6 类目数据集，v1.2 准确率 **98.0%**，自动采纳 **${Math.round(rt.auto_rate * 100)}%**（准确 100%）。`;
-      followUps = ["6 大类目准确率排行", "帮我写一条露营冲锋衣高可见性标题", "扮演消费者：帮我挑 500 以内露营防水冲锋衣"];
+      const llm = payload.llm_config;
+      if (llm && llm.api_key && llm.model) {
+        outline = ["理解你的问题", "整理通俗清晰的回复"];
+        try {
+          const base = (llm.base_url || "https://api.deepseek.com").replace(/\/$/, "");
+          const r = await _origFetch(`${base}/chat/completions`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${llm.api_key.trim()}` },
+            body: JSON.stringify({ model: llm.model.trim(), temperature: 0.45, messages: [{ role: "system", content: "你是一位说话接地气、逻辑清晰的电商 AI 导购助手，用大白话分点回答，使用简体中文。" }, { role: "user", content: msg }] }),
+          });
+          if (r.ok) {
+            const j = await r.json();
+            const txt = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+            if (txt) return { outline, summary: "", blocks: [{ type: "prose", text: txt }], reply: txt, action_tab: "", mentioned_sids: [], follow_ups: ["扮演消费者：帮我挑 500 以内露营防水冲锋衣", "帮我写一条露营冲锋衣好卖点"], session_ctx: ctx };
+          }
+        } catch {}
+      }
+      outline = ["理解你的提问", "整理当前可直接体验的方向"];
+      summary = `关于「${msg}」：你可以直接让我模拟买家挑品、对比两款问题商品、查某个类目常踩的坑，或在右上角填入 DeepSeek 的 sk- 密钥开启完全自由对话。`;
+      blocks = [{ type: "list", title: "推荐先试这几个问题", tone: "sky", items: ["帮我挑 500 以内露营防水冲锋衣", "对比 S238 和 S265", "6 大类目哪一类表现最好？"] }];
+      followUps = ["扮演消费者：帮我挑 500 以内露营防水冲锋衣", "对比 S238 和 S265", "帮我写一条露营冲锋衣好卖点"];
     }
 
-    let usedLlm = false;
-    const llm = payload.llm_config;
-    if (llm && llm.api_key && llm.model) {
-      try {
-        const base = (llm.base_url || "https://ark.cn-beijing.volces.com/api/v3").replace(/\/$/, "");
-        const r = await _origFetch(`${base}/chat/completions`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${llm.api_key.trim()}` },
-          body: JSON.stringify({
-            model: llm.model.trim(),
-            temperature: 0.4,
-            messages: [
-              { role: "system", content: reply ? "你是电商 AI 导购可见性助手，必须严格基于下方工具结果回答，结论先行、零数字幻觉、简体中文。" : "你是电商 AI 导购可见性助手，精炼直接回答用户任意问题，简体中文。" },
-              { role: "user", content: reply ? `问题：${msg}\n\n【工具真实结果】：\n${reply}` : msg },
-            ],
-          }),
-        });
-        if (r.ok) {
-          const j = await r.json();
-          if (j.choices && j.choices[0] && j.choices[0].message) { reply = j.choices[0].message.content; usedLlm = true; }
-        }
-      } catch {}
-    }
-
-    return { skills_used: skills, steps, reply, used_llm: usedLlm, action_tab: tab, mentioned_sids: sidsOut, follow_ups: followUps, session_ctx: ctx };
+    return { outline, summary, blocks, reply: summary || reply, action_tab: tab, mentioned_sids: sidsOut, follow_ups: followUps, session_ctx: ctx };
   }
 
   /* 拦截 /api/* ：如果真实本地服务在线优先走真后端，否则无缝走静态引擎 */

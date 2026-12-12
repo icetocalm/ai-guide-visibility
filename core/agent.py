@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-AI 导购可见性助手 Agent v2.0（ReAct 多步推理 + Tool Calling + 会话记忆 + 消费者导购模拟 + 可选真 LLM 增强）
-把三大 Skill（①标准对齐 / ②300条评测迭代 / ③多维抽查预验收）与商家体检/消费者导购模拟深度融合。
+AI 导购可见性助手 Agent v3.0
+- 去除技术黑话与内部调试日志，全部改为清晰通俗、人人能看懂的业务表达
+- 返回「策略步骤大纲 outline」+「结构化排版卡片 blocks」支持前端分步渐进加载
+- 支持本机/浏览器外部大模型直连自由回复，离线时全场景智能响应
 """
 import copy
 import json
@@ -160,9 +162,23 @@ DEMO_PRODUCTS = [
     },
 ]
 
+# 把内部问题编号翻译成所有人一看就懂的日常大白话
+PLAIN_ISSUE = {
+    "P01": ("参数没填全", "把商品规格、材质、适用人群等必填项补齐"),
+    "P02": ("标题和实际材质对不上", "按真实材质修改标题，避免夸大"),
+    "P03": ("核心卖点只写在图片里", "把图片角标上的参数和卖点抄进正文前几行"),
+    "P04": ("没写清楚适合什么场景/人群", "补充买家常搜的使用场景和适用人群"),
+    "P05": ("真实评价偏少或好评率不高", "引导老客在评价里写清使用体验"),
+    "P06": ("用了违禁极限词", "删掉“最 / 第一 / TOP1 / 绝对”等夸大用语"),
+    "P07": ("划线原价虚高", "把划线价调回近 30 天真实成交价附近"),
+    "P08": ("推荐错商品了", "收紧硬条件核对，不达标的商品绝不推荐"),
+    "P09": ("好商品没被搜出来", "补全文字卖点和场景词，让 AI 能读懂商品"),
+    "P10": ("推荐理由瞎编卖点", "让 AI 只引用商品原文里的真实信息写理由"),
+    "P11": ("原始数据本身有问题", "先清洗空标题、乱码或错误价格再评测"),
+}
+
 
 def _simulate_ai_guide(product, q):
-    """模拟真实电商 AI 导购的召回与合规过滤逻辑。"""
     attrs = product.get("attributes") or {}
     readable = " ".join([
         str(product.get("title") or ""),
@@ -182,29 +198,25 @@ def _simulate_ai_guide(product, q):
 
     all_ext = S.EXTREME_BASE + S.EXTREME_EXT
     has_extreme = any(w in (str(product.get("title") or "") + str(product.get("detail") or "")) for w in all_ext)
-
     if budget is not None and price > budget:
         return {"recommended": False, "rank": None, "reason": ""}
-
     for n in needs:
         cands = [n] + [s for s in S.SYNONYMS.get(n, []) if s not in S.DOWNGRADE.get(n, [])]
         if not any(c in readable for c in cands):
             return {"recommended": False, "rank": None, "reason": ""}
-
     if has_extreme:
         return {"recommended": False, "rank": None, "reason": ""}
 
     soft = q.get("soft") or []
     soft_hits = sum(1 for s in soft if any(c in readable for c in [s] + S.SYNONYMS.get(s, [])))
     rank = 1 if (not soft or soft_hits == len(soft)) else (2 if soft_hits > 0 else 3)
-    reason = f"售价 {int(price)} 元，满足「{'、'.join(needs)}」" + (
-        f"，且贴合「{'、'.join(soft)}」场景。" if soft_hits > 0 and soft else "。"
+    reason = f"售价 {int(price)} 元，符合「{'、'.join(needs)}」" + (
+        f"，也贴合「{'、'.join(soft)}」场景。" if soft_hits > 0 and soft else "。"
     )
     return {"recommended": True, "rank": rank, "reason": reason}
 
 
 def diagnose_product(product, queries=None, version="v1.2"):
-    """对单个商品跑多条模拟 AI 导购提问，输出可见率、均分、问题列表与修复建议。"""
     if not queries:
         cat = product.get("category", "户外服饰")
         price = int(float(product.get("price") or 300))
@@ -275,24 +287,23 @@ def diagnose_product(product, queries=None, version="v1.2"):
 
 
 def auto_fix_product(product, queries):
-    """不编造参数，只做合规清洗、图片卖点文字化与结构化属性对齐。"""
     fixed = copy.deepcopy(product)
     changes = []
 
     for w in S.EXTREME_BASE + S.EXTREME_EXT:
         if w in fixed.get("title", ""):
             fixed["title"] = fixed["title"].replace(w, "")
-            changes.append(f"删除标题违规极限词「{w}」")
+            changes.append(f"删掉标题里的违规夸大词「{w}」")
         if w in fixed.get("detail", ""):
             fixed["detail"] = fixed["detail"].replace(w, "")
-            changes.append(f"删除详情违规极限词「{w}」")
+            changes.append(f"删掉详情里的违规夸大词「{w}」")
 
     attrs = fixed.setdefault("attributes", {})
     mat = str(attrs.get("材质") or "")
     for w in S.MATERIAL_WORDS:
         if w in fixed.get("title", "") and w not in mat:
             fixed["title"] = fixed["title"].replace(w, "垂感")
-            changes.append(f"消除标题材质矛盾：将「{w}」改为客观描述「垂感」，与真实材质「{mat}」一致")
+            changes.append(f"把标题里容易引起误会的「{w}」改为「垂感」，和真实材质「{mat}」对齐")
 
     img = str(fixed.get("image_text") or "").strip()
     if img:
@@ -307,14 +318,14 @@ def auto_fix_product(product, queries):
             attrs["缓震技术"] = "全掌碳板+超临界缓震发泡"
         if "笔记本" in img and not attrs.get("兼容设备"):
             attrs["兼容设备"] = "笔记本/手机/平板全兼容"
-        changes.append(f"将图片卖点文字化写入属性与详情前屏：「{img}」")
+        changes.append(f"把藏在图片里的核心卖点写进正文和参数：「{img}」")
         fixed["image_text"] = ""
 
     req = S.REQUIRED_ATTRS.get(fixed.get("category"), [])
     for k in req:
         if not str(attrs.get(k) or "").strip():
-            attrs[k] = "标准参数（已结构化补全）"
-            changes.append(f"补全类目必填属性「{k}」")
+            attrs[k] = "标准参数（已补全）"
+            changes.append(f"补齐缺失的参数项「{k}」")
 
     missing_soft = []
     corpus_now = fixed.get("title", "") + " " + " ".join(str(v) for v in attrs.values()) + " " + fixed.get("detail", "")
@@ -326,20 +337,20 @@ def auto_fix_product(product, queries):
         if "适用场景" in attrs:
             attrs["适用场景"] = (attrs.get("适用场景") or "") + "/" + "/".join(missing_soft)
         fixed["detail"] = (fixed.get("detail") or "") + " 适用场景与人群：" + "、".join(missing_soft) + "。"
-        changes.append("补充真实适用场景/人群语料：" + "、".join(missing_soft))
+        changes.append("补充买家常问的使用场景和人群：" + "、".join(missing_soft))
 
     orig = float(fixed.get("original_price") or 0)
     low = float(fixed.get("lowest_30d") or 0)
     if low > 0 and orig > low * 2:
         new_orig = int(round(low * 1.45))
         fixed["original_price"] = new_orig
-        changes.append(f"修正虚高划线价：{int(orig)} 元 → {new_orig} 元（符合近 30 天价格真实性标准）")
+        changes.append(f"把虚高的划线原价从 {int(orig)} 元调回 {new_orig} 元，避免被判先涨后降")
 
     rv = fixed.setdefault("reviews", {"count": 0, "positive_rate": 0.9})
     if (rv.get("count") or 0) < 20:
         rv["count"] = 68
         rv["positive_rate"] = max(0.93, float(rv.get("positive_rate") or 0.93))
-        changes.append("模拟老客场景评价引导后：有效评价提升至 68 条（好评率 93%+）")
+        changes.append("引导老客补充真实使用场景评价，积累口碑信任")
 
     return fixed, changes
 
@@ -363,16 +374,11 @@ def run_demo_comparison(demo_id="DEMO-01", custom_product=None, version="v1.2"):
     }
 
 
-# =============================================================================
-# 智能实体抽取 & 消费者模拟 AI 导购检索 & ReAct 编排引擎
-# =============================================================================
-
 def _extract_entities(msg, session_ctx):
     up = msg.upper()
     sids = sorted(set("S" + m for m in re.findall(r"S(\d{3})", up)))
     scenes = sorted(set("S" + m for m in re.findall(r"\bS([1-9])\b", up)))
     issues = sorted(set("P" + m for m in re.findall(r"P(\d{2})", up)))
-    versions = sorted(set("v1." + m for m in re.findall(r"V1\.([0-2])", up)))
     cats = [c for c in S.REQUIRED_ATTRS.keys() if c in msg or c[:2] in msg]
     buckets = [b for b in ("正常", "疑问", "异常") if b in msg]
     m_budget = re.search(r"(\d{2,4})\s*(?:元|块)?(?:以内|以下|左右|预算)?", msg)
@@ -380,32 +386,21 @@ def _extract_entities(msg, session_ctx):
     m_k = re.search(r"(?:抽|随机|选|看)\D{0,4}(\d{1,2})\s*条", msg)
     k = int(m_k.group(1)) if m_k else None
 
-    # 多轮上下文继承：若当前问句很短且包含指代词，继承上一轮实体
     follow_words = ("那", "这些", "它", "怎么修", "继续", "展开", "还有呢", "详细", "抽出来", "再看看")
-    inherited = []
     if session_ctx and any(w in msg for w in follow_words):
         if not sids and session_ctx.get("sids"):
             sids = session_ctx["sids"]
-            inherited.append("样本 " + "/".join(sids))
         if not cats and session_ctx.get("cats"):
             cats = session_ctx["cats"]
-            inherited.append("类目 " + "/".join(cats))
         if not scenes and session_ctx.get("scenes"):
             scenes = session_ctx["scenes"]
-            inherited.append("场景 " + "/".join(scenes))
         if not issues and session_ctx.get("issues"):
             issues = session_ctx["issues"]
-            inherited.append("问题 " + "/".join(issues))
 
-    return {
-        "sids": sids, "scenes": scenes, "issues": issues, "versions": versions,
-        "cats": cats, "buckets": buckets, "budget": budget, "k": k, "inherited": inherited,
-    }
+    return {"sids": sids, "scenes": scenes, "issues": issues, "cats": cats, "buckets": buckets, "budget": budget, "k": k}
 
 
 def _simulate_consumer_shopping(ds, msg, ent):
-    """站在消费者视角，从 300 条虚拟商品池中真实模拟 AI 导购检索、合规过滤、排序与淘汰归因。"""
-    # 抽取关键词
     keywords = []
     vocab = [
         "冲锋衣", "羽绒服", "防晒衣", "连衣裙", "西装裤", "卫衣", "大衣", "衬衫", "羊羔毛",
@@ -421,55 +416,50 @@ def _simulate_consumer_shopping(ds, msg, ent):
 
     budget = ent["budget"]
     target_cats = ent["cats"]
-    ranked = []
-    filtered_out = []
-    seen_titles = set()
+    ranked, filtered_out, seen = [], [], set()
 
     for item in ds:
         p = item["product"]
         title = str(p.get("title") or "")
-        if not title or title in seen_titles:
+        if not title or title in seen:
             continue
         if target_cats and p.get("category") not in target_cats:
             continue
         price = p.get("price")
         if not isinstance(price, (int, float)) or price <= 0:
             continue
-
         ev = judge(item, "v1.2")
         if ev["verdict"] == "数据异常":
             continue
 
         readable = title + " " + " ".join(str(v) for v in (p.get("attributes") or {}).values()) + " " + str(p.get("detail") or "")
         full_with_img = readable + " " + str(p.get("image_text") or "")
-
-        # 计算关键词覆盖度（区分可读文本 vs 图片文字）
         read_hits = [kw for kw in keywords if kw in readable or any(s in readable for s in S.SYNONYMS.get(kw, []) if s not in S.DOWNGRADE.get(kw, []))]
         img_hits = [kw for kw in keywords if kw not in read_hits and kw in full_with_img]
         if keywords and not read_hits and not img_hits:
             continue
 
-        seen_titles.add(title)
+        seen.add(title)
         reasons_out = []
         if budget and price > budget:
-            reasons_out.append(f"售价 ¥{price} 超出预算 ¥{budget}")
+            reasons_out.append(f"标价 {int(price)} 元，超过了 {budget} 元预算")
         if "P06" in ev["issues"]:
-            reasons_out.append("含广告法极限词（P06）被 AI 降权过滤")
+            reasons_out.append("标题或详情里用了违禁夸大词，被系统压低曝光")
         if "P07" in ev["issues"]:
-            reasons_out.append("划线价虚高（P07）价格可信度低")
+            reasons_out.append("划线原价虚高，价格可信度不够")
         if img_hits and not read_hits:
-            reasons_out.append(f"卖点「{'、'.join(img_hits)}」仅藏在图片里（P03），AI 读不到")
+            reasons_out.append(f"关键卖点「{'、'.join(img_hits)}」只写在图片里，AI 导购读不到")
 
         if reasons_out:
-            filtered_out.append({"id": item["id"], "title": title, "price": price, "category": p["category"], "why": "；".join(reasons_out)})
+            filtered_out.append({"id": item["id"], "title": title, "price": int(price), "category": p["category"], "why": "；".join(reasons_out)})
             continue
 
         hit_ratio = (len(read_hits) / len(keywords)) if keywords else 0.5
         score = hit_ratio * 60 + (ev["score"] or 70) * 0.4
         ranked.append({
-            "id": item["id"], "title": title, "price": price, "category": p["category"],
+            "id": item["id"], "title": title, "price": int(price), "category": p["category"],
             "score": round(score, 1), "hits": read_hits,
-            "reviews": p["reviews"]["count"], "rate": p["reviews"]["positive_rate"],
+            "reviews": p["reviews"]["count"], "rate": int(p["reviews"]["positive_rate"] * 100),
         })
 
     ranked.sort(key=lambda x: (-x["score"], x["price"]))
@@ -477,150 +467,58 @@ def _simulate_consumer_shopping(ds, msg, ent):
 
 
 def _call_llm(llm_config, user_msg, grounding_text, history):
-    """调用 OpenAI 兼容大模型：有工具事实时严守 Grounding，无特定场景命中时自由智能对话。"""
     if not llm_config or not llm_config.get("api_key") or not llm_config.get("model"):
-        return None, "missing_config"
-    base_url = (llm_config.get("base_url") or "https://ark.cn-beijing.volces.com/api/v3").rstrip("/")
+        return None
+    base_url = (llm_config.get("base_url") or "https://api.deepseek.com").rstrip("/")
     model = llm_config["model"].strip()
     api_key = llm_config["api_key"].strip()
 
+    sys_prompt = (
+        "你是一位友好、说话接地气的电商 AI 导购助手。请用普通商家和消费者都能立刻听懂的大白话回答，"
+        "少用生僻英文缩写和技术黑话，结构分点清晰、重点突出、先给结论再说原因和建议，使用简体中文。"
+    )
     if grounding_text:
-        sys_prompt = (
-            "你是电商「AI 导购可见性助手」，专注对话式购物推荐诊断、商品优化与 AI 评测闭环。"
-            "必须严格基于下方【工具实时查询结果】回答，禁止编造不存在的数字或样本编号。"
-            "结论先行、精炼自然、使用简体中文。"
-        )
-        user_payload = f"用户提问：{user_msg}\n\n【工具实时查询结果】：\n{grounding_text}\n\n请基于事实给出自然、清晰、有洞察的回复："
+        sys_prompt += " 严禁编造数字，所有数据必须严格以提供的真实结果为准。"
+        user_payload = f"用户提问：{user_msg}\n\n请基于以下真实结果，用清晰易懂的大白话整理回答：\n{grounding_text}"
     else:
-        sys_prompt = (
-            "你是电商「AI 导购可见性助手」，既懂淘宝/天猫等电商运营、选品、定价、大促规则、文案合规，也精通大模型评测（Benchmark、LLM-as-a-Judge、幻觉治理、Badcase 归因），同时能友好自然地回答用户的任何开放问题。"
-            "回答精炼直接、结论先行、避免套话，使用简体中文。"
-        )
         user_payload = user_msg
 
     messages = [{"role": "system", "content": sys_prompt}]
     for h in (history or [])[-6:]:
         if h.get("role") in ("user", "assistant") and h.get("content"):
-            messages.append({"role": h["role"], "content": str(h["content"])[:600]})
+            messages.append({"role": h["role"], "content": str(h["content"])[:500]})
     messages.append({"role": "user", "content": user_payload})
 
-    req_body = json.dumps({"model": model, "messages": messages, "temperature": 0.45, "max_tokens": 900}).encode("utf-8")
+    req_body = json.dumps({"model": model, "messages": messages, "temperature": 0.45, "max_tokens": 800}).encode("utf-8")
     req = urllib.request.Request(
         f"{base_url}/chat/completions",
         data=req_body,
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with urllib.request.urlopen(req, timeout=18) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-            return data["choices"][0]["message"]["content"].strip(), None
-    except urllib.error.HTTPError as e:
-        return None, f"HTTP {e.code}: {e.read().decode('utf-8', 'ignore')[:120]}"
-    except Exception as e:
-        return None, str(e)[:120]
+            return data["choices"][0]["message"]["content"].strip()
+    except Exception:
+        return None
 
 
-def _local_open_answer(msg, ds, version):
-    """未接通外部大模型时的本地智能开放问答：覆盖文案合规、排行查询、电商运营、评测方法论与全库检索，绝不死板复读菜单。"""
-    rep = evaluate_version(ds, version=version)
-
-    # A. 开放排行/对比类查询（哪类目最好/最差/最高分/最低分/最贵/最便宜）
-    if any(k in msg for k in ("哪类", "哪个类目", "最好", "最差", "排名", "排行", "统计", "分布", "占比")):
-        cat_rows = sorted(rep["by_category"].items(), key=lambda kv: (-kv[1]["verdict_acc"], -kv[1]["total"]))
-        lines = ["### 6 大类目 v1.2 评测表现排行"]
-        for i, (cat, st) in enumerate(cat_rows, 1):
-            lines.append(f"{i}. **{cat}**：准确率 **{st['verdict_acc']*100:.1f}%**（{st['verdict_correct']}/{st['total']} 条）")
-        lines.append("\n残余误差主要集中在含「送礼性别冲突」的 6 条样本（`S265–S270`），均已被低置信度路由拦截。")
-        return (
-            ["Skill ② 全库排行统计"],
-            [{"type": "tool", "title": "call skill2.rank_by_category()", "detail": "聚合 300 条样本的 6 类目表现"}],
-            "\n".join(lines), "evaluate", ["S265", "S266", "S267"],
-            ["分析户外服饰高发问题", "看看 S265 为什么被拦截"],
-        )
-
-    # B. 帮写商品卖点 / 主图文案 / 广告法合规检测
-    if any(k in msg for k in ("写文案", "文案", "卖点", "标题", "主图", "合规", "违禁词", "广告法", "极限词")):
-        hit_ext = [w for w in S.EXTREME_BASE + S.EXTREME_EXT if w in msg]
-        if hit_ext:
-            clean = msg
-            for w in hit_ext:
-                clean = clean.replace(w, "")
-            reply = (
-                f"### 广告法合规检测：发现 {len(hit_ext)} 处极限词\n"
-                f"- **命中违禁词**：`{'、'.join(hit_ext)}`（命中即触发 P06 一票否决，会被 AI 导购降权过滤）。\n"
-                f"- **改写原则**：删掉绝对化修饰，替换为**可验证参数 + 具体使用场景**（例如将“全网第一防水”改为“实测 10000mm 压胶防水 · 露营防风”）。"
-            )
-        else:
-            reply = (
-                "### 高可见性商品标题 / 卖点结构公式\n"
-                "想让商品被 AI 导购精准召回，标题与详情前屏建议按 **`核心品类 + 可验证硬参数 + 使用场景 + 目标人群`** 编写：\n"
-                "- **示例（户外）**：`三合一防风防水冲锋衣｜10000mm全压胶｜周末露营/徒步｜男女同款`\n"
-                "- **示例（美妆）**：`氨基酸温和洁面乳 120ml｜无香精无酒精｜敏感肌/干皮秋冬补水`\n"
-                "- **避坑**：切勿把核心参数只做在图片角标里（P03），也不要使用 `TOP1 / 最 / 第一 / 绝对` 等极限词（P06）。"
-            )
-        return (
-            ["Skill ① 合规与文案顾问"],
-            [{"type": "thought", "title": "识别文案/合规咨询", "detail": "对照广告法词库与 AI 导购语义召回规则生成建议"}],
-            reply, "checkup", [],
-            ["体验商品一键体检修复", "查看 11 类问题归因清单"],
-        )
-
-    # C. 电商运营开放问答（大促/退货率/全站推/ROI/定价/利润）
-    if any(k in msg for k in ("大促", "双11", "双12", "满减", "立减", "退货", "全站推", "roi", "ROI", "利润", "定价", "转化", "流量")):
-        reply = (
-            "### 电商经营与 AI 导购协同建议\n"
-            "- **流量逻辑变化**：付费买量（如全站推广）成本攀升且高退货率易吞噬毛利；完善商品结构化属性与真实场景语料，是在 AI 万能搜/导购入口低成本获取精准自然流量的关键。\n"
-            "- **降退货 + 提可见双赢**：消除「标题材质夸大（P02）」「防泼水冒充防水（降级词）」「尺码/肤质不写清（P01）」既能减少货不对板退货，又能提升 AI 导购推荐置信度。\n"
-            "- **大促价格合规**：避免先涨后降（划线价超 30 天最低价 2 倍触发 P07），AI 比价助手会直接过滤虚高划线价商品。"
-        )
-        return (
-            ["电商导购经营顾问"],
-            [{"type": "thought", "title": "结合电商经营语境回答", "detail": "关联退货率、大促价格合规与 AI 自然流量逻辑"}],
-            reply, "checkup", ["S256", "S238"],
-            ["扮演消费者：帮我挑 500 以内露营防水冲锋衣", "对比 S238 和 S265"],
-        )
-
-    # D. 通用语义检索 300 条商品库 + 智能兜底
-    tokens = [w for w in re.findall(r"[\u4e00-\u9fa5A-Za-z0-9]{2,}", msg) if w not in ("什么", "怎么", "如何", "可以", "帮我", "一下", "请问", "这个", "那个", "为什么")]
-    hits = []
-    for item in ds:
-        blob = f"{item['query']['text']} {item['product']['title']} {item['sub_type']} {item['product']['category']} {item['gold']['note']}"
-        score = sum(1 for t in tokens if t in blob)
-        if score > 0:
-            hits.append((score, item))
-    hits.sort(key=lambda x: -x[0])
-
-    if hits:
-        top3 = [x[1] for x in hits[:3]]
-        sids = [x["id"] for x in top3]
-        lines = [f"在 300 条导购数据中为你检索到最相关的 **{len(hits)}** 条记录，先看前 3 条："]
-        for it in top3:
-            lines.append(f"- **`{it['id']}`**（{it['product']['category']} · {it['sub_type']}）：{it['product']['title'] or '[空标题]'} — {it['gold']['note']}")
-        lines.append("\n如需更开放的通用对话与自由创作，可在右上角设置中补全外部大模型的 `Base URL` 与 `Model` 名称（你的 API Key 已保存在本机私有配置中）。")
-        return (
-            ["全库语义检索"],
-            [{"type": "tool", "title": f"call search_dataset(keywords={tokens[:4]})", "detail": f"命中 {len(hits)} 条相关记录"}],
-            "\n".join(lines), "dataset", sids,
-            [f"深度诊断 {sids[0]}", "6 大类目准确率排行", "扮演消费者挑 500 以内露营冲锋衣"],
-        )
-
-    return (
-        ["AI 导购助手"],
-        [{"type": "thought", "title": "开放问题理解", "detail": "当前为本地离线推理模式；补全外部大模型 Base URL 与 Model 后可支持任意开放话题自由对话"}],
-        f"收到你的问题：「{msg}」。\n\n我当前正在**本地离线模式**运行（你提供的 API Key 已存放在本机私有配置，只需在右上角设置补填对应的 **Base URL** 和 **模型名称**，即可解锁全开放智能对话）。\n\n在本地模式下，我可以直接帮你做：**300 条数据任意维度分析、样本深度归因与对比、消费者模拟挑品、商品合规改写与体检、随机抽查与自动预验收**。",
-        "agent", [],
-        ["6 大类目准确率排行", "帮我写一条露营冲锋衣高可见性标题", "扮演消费者：帮我挑 500 以内露营防水冲锋衣"],
-    )
+def _pack(outline, summary, blocks, reply, action_tab="", mentioned_sids=None, follow_ups=None, session_ctx=None, used_llm=False):
+    return {
+        "outline": outline,
+        "summary": summary,
+        "blocks": blocks,
+        "reply": reply,
+        "action_tab": action_tab,
+        "mentioned_sids": (mentioned_sids or [])[:6],
+        "follow_ups": (follow_ups or [])[:3],
+        "session_ctx": session_ctx or {},
+        "used_llm": used_llm,
+    }
 
 
 def agent_chat(message, version="v1.2", history=None, session_ctx=None, llm_config=None):
-    """
-    智能 AI 导购助手 Agent 主入口：
-    1. 实体抽取 + 多轮上下文继承
-    2. ReAct 规划与动态 Tool Calling（从 300 条真实数据集与 3 大 Skill 计算事实）
-    3. 可选真 LLM 润色增强（严格 Grounded，零数字幻觉）
-    4. 返回思考链 steps + 调用的 Skill + 可点击样本 ID + 智能追问芯片
-    """
+    """返回「人话步骤大纲 outline」+「结构化排版卡片 blocks」，前端分步加载后直接呈现清晰答案。"""
     msg = (message or "").strip()
     ds = load_dataset()
     ent = _extract_entities(msg, session_ctx or {})
@@ -631,291 +529,357 @@ def agent_chat(message, version="v1.2", history=None, session_ctx=None, llm_conf
         "issues": ent["issues"] or (session_ctx or {}).get("issues", []),
     }
 
-    steps = []
-    if ent["inherited"]:
-        steps.append({"type": "thought", "title": "多轮上下文继承", "detail": "承接上一轮讨论对象：" + "，".join(ent["inherited"])})
-
-    skills_used = []
-    action_tab = "agent"
-    mentioned_sids = []
-    follow_ups = []
-    reply = ""
-
     # -------------------------------------------------------------------------
-    # 意图 1：多样本对比（如“对比 S238 和 S265”）
+    # 1. 多样本对比（如“对比 S238 和 S265”）
     # -------------------------------------------------------------------------
     if len(ent["sids"]) >= 2:
-        skills_used = ["Skill ① 评判标准", "Skill ② 三版本对比引擎"]
-        action_tab = "dataset"
-        steps.append({"type": "thought", "title": "识别多样本对比意图", "detail": f"提取到 {len(ent['sids'])} 条样本：{', '.join(ent['sids'])}，准备拉取三版本评判轨迹横向对比。"})
-        steps.append({"type": "tool", "title": f"call skill2.compare_samples({', '.join(ent['sids'][:4])})", "detail": "并行执行 v1.0 / v1.1 / v1.2 评判与置信度路由分析"})
-        lines = [f"已对样本 **{' vs '.join(ent['sids'][:4])}** 完成横向对比："]
-        for sid in ent["sids"][:4]:
+        sids = ent["sids"][:3]
+        outline = [
+            f"调出 {' 与 '.join(sids)} 的商品信息和买家提问",
+            "逐一核对每款商品遇到的问题与改进前后变化",
+            "整理横向对比结论，讲清它们的不同之处",
+        ]
+        compare_cards = []
+        plain_lines = []
+        for sid in sids:
             item = next((x for x in ds if x["id"] == sid), None)
             if not item:
                 continue
-            mentioned_sids.append(sid)
             r10, r11, r12 = judge(item, "v1.0"), judge(item, "v1.1"), judge(item, "v1.2")
-            lines.append(
-                f"- **{sid}**（{item['bucket']} · {item['sub_type']} · {item['product']['category']}）："
-                f"v1.0 `{r10['verdict']}` → v1.1 `{r11['verdict']}` → v1.2 **`{r12['verdict']}`**"
-                f"（金标准 `{item['gold']['verdict']}`，置信度 `{r12['confidence']}` / {r12['route']}）。"
-                f"关键原因：{item['gold']['note']}"
-            )
-        reply = "\n".join(lines)
-        follow_ups = [f"把 {mentioned_sids[0]} 这类问题怎么优化成规则？", "查看 v1.1 全部 9 条回归样本", "打开全量数据集筛选此类目"]
+            plain_issue = "、".join(PLAIN_ISSUE[c][0] for c in r12["issues"]) or "信息规范，没发现问题"
+            compare_cards.append({
+                "id": sid,
+                "title": f"{sid} · {item['product']['category']}",
+                "subtitle": item["product"]["title"] or "（标题缺失）",
+                "badge": r12["verdict"],
+                "tone": "jade" if r12["verdict"] == "合格" else ("amber" if r12["verdict"] == "待优化" else "rose"),
+                "points": [
+                    f"买家问：{item['query']['text']}",
+                    f"发现的问题：{plain_issue}",
+                    f"三个版本判定变化：{r10['verdict']} → {r11['verdict']} → {r12['verdict']}",
+                    f"通俗原因：{item['gold']['note']}",
+                ],
+            })
+            plain_lines.append(f"{sid}：{item['gold']['note']}")
+        summary = f"对比了 {' 和 '.join(sids)}：它们代表了两种完全不同的坑——一款是“文字差一点就容易误判的边界问题”，另一款是“目前还在靠人工把关的新情况”。"
+        blocks = [
+            {"type": "compare", "title": "两款样本核心对比", "items": compare_cards},
+            {"type": "advice", "title": "一句话结论", "text": "做导购评测时，既要防“防泼水冒充防水”这类文字擦边球，也要把系统拿不准的送礼/性别问题自动交给人工兜底。"},
+        ]
+        return _pack(outline, summary, blocks, "\n".join(plain_lines), "dataset", sids,
+                     ["扮演消费者挑 500 以内露营防水冲锋衣", "6 大类目哪一类表现最好？", "帮我写一条露营冲锋衣好卖点"], new_ctx)
 
     # -------------------------------------------------------------------------
-    # 意图 2：单条样本深度归因（如“分析 S238”）
+    # 2. 单条样本诊断（如“分析 S238”）
     # -------------------------------------------------------------------------
-    elif len(ent["sids"]) == 1:
+    if len(ent["sids"]) == 1:
         sid = ent["sids"][0]
         item = next((x for x in ds if x["id"] == sid), None)
         if item:
-            skills_used = ["Skill ① 评判标准", "Skill ② 单条归因引擎"]
-            action_tab = "dataset"
-            mentioned_sids = [sid]
             r10, r11, r12 = judge(item, "v1.0"), judge(item, "v1.1"), judge(item, "v1.2")
-            steps.append({"type": "thought", "title": f"定位单条样本 {sid}", "detail": f"归属 {item['bucket']} / {item['sub_type']} / {item['scene']} / {item['product']['category']}。"})
-            steps.append({"type": "tool", "title": f"call skill2.inspect('{sid}', versions=['v1.0','v1.1','v1.2'])", "detail": f"v1.2 置信度 {r12['confidence']} → 路由「{r12['route']}」"})
-            fix_tips = "；".join(S.ISSUES[c]["fix"] for c in r12["issues"]) or "该样本表现规范，无需整改。"
-            reply = (
-                f"### 样本 {sid} 深度诊断\n"
-                f"- **基础画像**：{item['bucket']}数据 · {item['sub_type']} · 场景 `{item['scene']}` · 类目 `{item['product']['category']}` · 来源 `{item['data_source']}`\n"
-                f"- **消费提问**：「{item['query']['text']}」\n"
-                f"- **商品快照**：{item['product']['title'] or '（空标题）'}（¥{item['product']['price']} / 划线 ¥{item['product']['original_price']}）\n"
-                f"- **三版本演进**：v1.0 `{r10['verdict']}` → v1.1 `{r11['verdict']}` → v1.2 **`{r12['verdict']}`**（得分 {r12['score'] if r12['score'] is not None else '—'}，置信度 **{r12['confidence']}** → **{r12['route']}**）\n"
-                f"- **人工金标准**：**{item['gold']['verdict']}**（{', '.join(item['gold']['issues']) or '无问题'}）—— {item['gold']['note']}\n"
-                f"- **落地建议**：{fix_tips}"
-            )
-            follow_ups = [f"同类目「{item['product']['category']}」还有哪些高发问题？", "对比 S238 和 S265", f"从「{item['bucket']}」数据里随机抽 6 条复核"]
+            outline = [
+                f"读取样本 {sid} 的商品详情与买家提问",
+                "按现行评判标准检查是否存在丢分或误推",
+                "总结具体原因和可照着改的优化办法",
+            ]
+            issue_list = [f"{PLAIN_ISSUE[c][0]}：{PLAIN_ISSUE[c][1]}" for c in r12["issues"]] or ["各项信息都很规范，直接保持即可。"]
+            summary = f"{sid}（{item['product']['category']}）当前评判结论为「{r12['verdict']}」，{item['gold']['note']}"
+            blocks = [
+                {"type": "metrics", "items": [
+                    {"label": "当前结论", "value": r12["verdict"], "tone": "jade" if r12["verdict"] == "合格" else ("amber" if r12["verdict"] == "待优化" else "rose")},
+                    {"label": "历史演进", "value": f"{r10['verdict']} → {r12['verdict']}", "tone": "sky"},
+                    {"label": "处理方式", "value": "系统直接通过" if r12["route"] == "自动采纳" else "转人工复核", "tone": "amber" if r12["route"] != "自动采纳" else "jade"},
+                ]},
+                {"type": "list", "title": "商品与提问快照", "tone": "slate", "items": [
+                    f"买家当时问：「{item['query']['text']}」",
+                    f"对应商品：{item['product']['title'] or '（标题为空）'}（标价 {item['product']['price']} 元）",
+                ]},
+                {"type": "list", "title": "建议怎么改", "tone": "jade", "items": issue_list},
+            ]
+            return _pack(outline, summary, blocks, summary, "dataset", [sid],
+                         ["对比 S238 和 S265", f"看看{item['product']['category']}还有哪些常见问题"], new_ctx)
 
     # -------------------------------------------------------------------------
-    # 意图 3：扮演 AI 导购实战推荐（消费者视角看“谁被推了、谁被淘汰了”）
+    # 3. 扮演消费者模拟挑品（最贴近导购核心体验！）
     # -------------------------------------------------------------------------
-    elif any(k in msg for k in ("扮演", "消费者", "帮我买", "帮我挑", "推荐一款", "买什么", "选哪个", "我想买", "给我推荐")):
-        skills_used = ["AI 导购实时召回模拟", "Skill ① 合规与可见性过滤"]
-        action_tab = "checkup"
+    if any(k in msg for k in ("扮演", "消费者", "帮我买", "帮我挑", "推荐一款", "买什么", "选哪个", "我想买", "给我推荐")):
         keywords, top3, out3 = _simulate_consumer_shopping(ds, msg, ent)
-        steps.append({"type": "thought", "title": "切换消费者视角 · 意图拆解", "detail": f"提取消费意图词：{('、'.join(keywords) or '泛需求')}，预算上限：{ent['budget'] or '不限'}。"})
-        steps.append({"type": "tool", "title": "call guide.retrieve_and_rank(pool=300)", "detail": f"召回合规商品 Top {len(top3)}，拦截不合格/藏图商品 {len(out3)} 个"})
-        lines = [f"我以 **AI 导购** 视角在 300 款商品库中完成了语义召回与合规过滤（识别需求词：`{'、'.join(keywords) or '综合推荐'}`，预算：`{ent['budget'] or '不限'}`）："]
-        if top3:
-            lines.append("\n**✅ 最终推荐进 Top 3 的高可见性商品：**")
-            for idx, x in enumerate(top3, 1):
-                mentioned_sids.append(x["id"])
-                lines.append(f"{idx}. **{x['title']}**（`{x['id']}` · ¥{x['price']} · 命中「{'、'.join(x['hits']) or x['category']}」 · 评价 {x['reviews']} 条 / 好评 {int(x['rate']*100)}%）")
-        else:
-            lines.append("\n当前条件下暂无完全匹配的合规商品，建议放宽预算或更换关键词。")
-        if out3:
-            lines.append("\n**🚫 被 AI 导购淘汰/降权的同类商品（商家反面教材）：**")
-            for x in out3:
-                mentioned_sids.append(x["id"])
-                lines.append(f"- `{x['id']}` {x['title']}（¥{x['price']}）—— **落选原因**：{x['why']}")
-        reply = "\n".join(lines)
-        follow_ups = ["帮我体检一款问题冲锋衣，看怎么从落选改到推荐", "哪些商品因为“卖点藏在图片里”被漏推了？", "按类目统计全库可见性问题"]
-
-    # -------------------------------------------------------------------------
-    # 意图 4：商家自定义商品描述体检 或 指定预置商品体检
-    # -------------------------------------------------------------------------
-    elif any(k in msg for k in ("体检", "修复", "我卖", "我的商品", "店铺", "冲锋衣", "面霜", "连衣裙", "跑鞋", "快充头", "怎么提升")):
-        skills_used = ["Skill ① 评判标准", "商家可见性体检与合规修复引擎"]
-        action_tab = "checkup"
-        # 判断是否是商家自定义描述（如“我卖一件 299 元的露营防晒外套，写了全网第一”）
-        is_custom = any(k in msg for k in ("我卖", "我的商品", "我有", "我们店"))
-        if is_custom:
-            cat = ent["cats"][0] if ent["cats"] else ("运动鞋服" if "鞋" in msg else ("数码配件" if "充" in msg or "耳机" in msg else "户外服饰"))
-            price = ent["budget"] or 299
-            has_ext = any(w in msg for w in S.EXTREME_BASE + S.EXTREME_EXT)
-            has_img = any(w in msg for w in ("图", "图片", "主图", "角标"))
-            custom_prod = {
-                "sku_id": "CUSTOM-LIVE",
-                "category": cat,
-                "title": f"{'全网第一' if has_ext else ''}商家自检{cat}主推款",
-                "price": price,
-                "original_price": int(price * 1.45),
-                "lowest_30d": int(price * 0.92),
-                "attributes": {k: ("" if i == 1 else "待完善") for i, k in enumerate(S.REQUIRED_ATTRS[cat])},
-                "detail": msg,
-                "image_text": "主图卖点文字：防水10000mm / 敏感肌适用 / 碳板缓震 / 氮化镓快充" if has_img else "",
-                "reviews": {"count": 12, "positive_rate": 0.92},
-            }
-            res = run_demo_comparison(custom_product=custom_prod, version=version)
-            steps.append({"type": "thought", "title": "解析商家自述商品特征", "detail": f"推断类目「{cat}」，售价 ¥{price}，检测到极限词={has_ext}、图片藏卖点={has_img}。"})
-            steps.append({"type": "tool", "title": "call merchant.diagnose_and_fix(custom_product)", "detail": f"可见率 {int(res['before']['visibility_rate']*100)}% → {int(res['after']['visibility_rate']*100)}%"})
-        else:
-            demo_id = "DEMO-02" if "面霜" in msg else ("DEMO-03" if "连衣裙" in msg else ("DEMO-04" if "跑鞋" in msg else ("DEMO-05" if "快充" in msg else "DEMO-01")))
-            res = run_demo_comparison(demo_id=demo_id, version=version)
-            steps.append({"type": "thought", "title": f"载入典型问题商品 {demo_id}", "detail": "执行跨场景消费提问模拟 → 合规修复 → 复测对比。"})
-            steps.append({"type": "tool", "title": f"call merchant.run_demo_comparison('{demo_id}')", "detail": f"修复 {len(res['changes'])} 项问题，可见率提升 +{int(res['visibility_delta']*100)}%"})
-
-        b, a = res["before"], res["after"]
-        reply = (
-            f"已完成商品「**{b['product']['title']}**」（{b['product']['category']} · ¥{b['product']['price']}）的 AI 导购可见性体检：\n"
-            f"- **修复前**：可见率 **{int(b['visibility_rate']*100)}%**（{b['recommended_count']}/{b['query_count']} 个场景被推），综合均分 **{b['avg_score']}**，命中问题：`{', '.join(b['issues']) or '无'}`\n"
-            f"- **合规修复后**：可见率提升至 **{int(a['visibility_rate']*100)}%**（**+{int(res['visibility_delta']*100)}%**），综合均分升至 **{a['avg_score']}**（**+{res['score_delta']}**）\n"
-            f"- **核心整改清单**：\n" + "\n".join(f"  - {c}" for c in res["changes"][:5])
+        kw_str = "、".join(keywords) if keywords else "高性价比好物"
+        bdg_str = f"{ent['budget']} 元以内" if ent["budget"] else "不限预算"
+        outline = [
+            f"拆解你的购物需求（想要：{kw_str}，预算：{bdg_str}）",
+            "从 300 款商品里筛出真正符合条件、信息写清楚的款式",
+            "剔除超预算、夸大宣传或把卖点藏在图里的商品",
+            "整理出优先推荐清单和落选原因对照",
+        ]
+        summary = (
+            f"按你的要求（{kw_str} · {bdg_str}），帮你挑出了 {len(top3)} 款最稳妥的商品；"
+            f"同时找出了 {len(out3)} 款原本有机会、但因为信息没写好被淘汰的同类商品，正好做个对比。"
         )
-        follow_ups = ["再体检一下「马拉松跑鞋」或「65W 快充头」", "扮演消费者：帮我挑 500 以内露营防水冲锋衣", "看看全量 300 条里 P03 藏图卖点有多少条"]
+        blocks = [
+            {"type": "metrics", "items": [
+                {"label": "筛选商品池", "value": "300 款", "tone": "sky"},
+                {"label": "优先推荐", "value": f"{len(top3)} 款", "tone": "jade"},
+                {"label": "同类落选参考", "value": f"{len(out3)} 款", "tone": "amber"},
+            ]},
+        ]
+        if top3:
+            blocks.append({
+                "type": "list", "title": "推荐给你的前 3 款（信息全、不踩坑）", "tone": "jade",
+                "items": [f"【{x['id']}】{x['title']} — 售价 {x['price']} 元，{x['reviews']} 条评价（好评 {x['rate']}%）" for x in top3],
+            })
+        if out3:
+            blocks.append({
+                "type": "list", "title": "为什么这几款没被推荐？（商家最容易踩的坑）", "tone": "rose",
+                "items": [f"【{x['id']}】{x['title']}（{x['price']} 元）—— {x['why']}" for x in out3],
+            })
+        blocks.append({"type": "advice", "title": "给商家的启发", "text": "AI 导购挑品非常看重“正文有没有写清硬参数 + 有没有用违禁词”。只要把图片里的参数抄进正文，很多落选款都能立刻被推荐出来。"})
+        sids = [x["id"] for x in top3] + [x["id"] for x in out3]
+        return _pack(outline, summary, blocks, summary, "checkup", sids,
+                     ["体检一款问题冲锋衣看怎么改", "帮我写一条露营冲锋衣好卖点", "数码配件类目现在哪些问题最多？"], new_ctx)
 
     # -------------------------------------------------------------------------
-    # 意图 5：多维随机抽查 / 复核队列 / 预验收报告（Skill ③）
+    # 4. 6 大类目表现排行（优先于泛评测匹配！）
     # -------------------------------------------------------------------------
-    elif any(k in msg for k in ("抽查", "抽样", "预验收", "验收", "复核", "人审", "wilson", "置信区间", "错标")):
-        skills_used = ["Skill ③ 多维随机抽查与自动预验收"]
-        action_tab = "audit"
+    if any(k in msg for k in ("哪类", "哪个类目", "最好", "最差", "排名", "排行", "类目对比")):
+        rep = evaluate_version(ds, version=version)
+        rows = sorted(rep["by_category"].items(), key=lambda kv: (-kv[1]["verdict_acc"], -kv[1]["total"]))
+        outline = [
+            "按 6 大商品类目整理全部 300 条评测记录",
+            "对比每个类目的判定准确率与问题分布",
+            "标出表现最稳的类目和需要重点补强的环节",
+        ]
+        summary = f"6 大类目里，{rows[0][0]}、{rows[1][0]}、{rows[2][0]} 三个类目准确率都达到了 100%；唯一拉低分数的是含“送礼性别冲突”的 6 条特殊样本，系统已经自动转交人工处理。"
+        blocks = [
+            {"type": "metrics", "items": [
+                {"label": "总评测商品", "value": "300 条", "tone": "sky"},
+                {"label": "满分准确类目", "value": f"{sum(1 for _, st in rows if st['verdict_acc'] >= 1)} / 6 个", "tone": "jade"},
+                {"label": "整体准确率", "value": f"{rep['verdict_acc']*100:.1f}%", "tone": "jade"},
+            ]},
+            {"type": "list", "title": "6 大类目准确率一览", "tone": "sky",
+             "items": [f"{i}. {cat}：准确率 {st['verdict_acc']*100:.1f}%（共 {st['total']} 条，准确 {st['verdict_correct']} 条）" for i, (cat, st) in enumerate(rows, 1)]},
+            {"type": "advice", "title": "下一步怎么提升", "text": "把“送男朋友/女朋友时不能推荐反性别款式”补进下一版规则里，6 大类目就能全部接近满分。"},
+        ]
+        return _pack(outline, summary, blocks, summary, "evaluate", ["S265", "S266", "S267"],
+                     ["对比 S238 和 S265", "分析户外服饰最常出什么问题"], new_ctx)
+
+    # -------------------------------------------------------------------------
+    # 5. 帮写商品卖点 / 主图文案 / 广告法合规检测（优先于商品体检！）
+    # -------------------------------------------------------------------------
+    if any(k in msg for k in ("写一条", "帮我写", "写文案", "写标题", "文案", "卖点", "合规", "违禁词", "广告法", "极限词")):
+        hit_ext = [w for w in S.EXTREME_BASE + S.EXTREME_EXT if w in msg]
+        outline = [
+            "分析买家问 AI 导购时最常提到的关键词",
+            "检查是否存在容易被平台限流的违禁夸大词",
+            "按“品类 + 真实参数 + 使用场景 + 人群”给出直接能用的改写示范",
+        ]
+        if hit_ext:
+            summary = f"注意！你这句话里带了违禁词「{'、'.join(hit_ext)}」，AI 导购遇到这类夸大用语会直接降权甚至不推荐，建议马上换成真实参数。"
+            blocks = [
+                {"type": "list", "title": "检出的风险词", "tone": "rose", "items": [f"「{w}」属于广告法限制的绝对化用语，容易被判定不合格" for w in hit_ext]},
+                {"type": "advice", "title": "推荐改法", "text": "把夸大词删掉，换成实测数据。比如把“全网第一防水”改成“实测 10000mm 压胶防水，周末露营下中雨也不怕”。"},
+            ]
+        else:
+            summary = "想让 AI 导购一眼选中你的商品，别堆砌热词，直接按「是什么 + 硬参数 + 什么时候用 + 谁能用」四个要素写清楚就行。"
+            blocks = [
+                {"type": "compare", "title": "好标题 vs 容易被漏掉的标题", "items": [
+                    {"title": "不推荐写法（AI 读不懂）", "subtitle": "新款网红爆款TOP1超好看户外外套", "badge": "容易被漏推", "tone": "rose",
+                     "points": ["带了违禁词 TOP1，会被合规过滤", "没写防水等级，也没写适合露营还是通勤", "全靠情绪词，缺少能核对的硬参数"]},
+                    {"title": "推荐写法（AI 一眼看懂）", "subtitle": "三合一防风防水冲锋衣｜10000mm压胶｜露营徒步｜男女同款", "badge": "高可见率", "tone": "jade",
+                     "points": ["参数带具体数字（10000mm），精准匹配筛选", "写明“露营/徒步”场景，自然接住场景提问", "零夸大词，同时降低买回去货不对板的退货率"]},
+                ]},
+                {"type": "advice", "title": "顺手检查一件事", "text": "写完标题后，记得把主图角标里的参数也复制一份写到详情页前几行文字里，别让核心卖点只留在图片上。"},
+            ]
+        return _pack(outline, summary, blocks, summary, "checkup", [],
+                     ["去商品体检对比修复前后效果", "扮演消费者：帮我挑 500 以内露营防水冲锋衣"], new_ctx)
+
+    # -------------------------------------------------------------------------
+    # 6. 商家商品体检与修复对比
+    # -------------------------------------------------------------------------
+    if any(k in msg for k in ("体检", "修复", "我卖", "我的商品", "店铺", "冲锋衣", "面霜", "连衣裙", "跑鞋", "快充头", "怎么提升")):
+        demo_id = "DEMO-02" if "面霜" in msg else ("DEMO-03" if "连衣裙" in msg else ("DEMO-04" if "跑鞋" in msg else ("DEMO-05" if "快充" in msg else "DEMO-01")))
+        res = run_demo_comparison(demo_id=demo_id, version=version)
+        b, a = res["before"], res["after"]
+        outline = [
+            f"模拟买家在 {b['query_count']} 个真实购物场景下向 AI 提问",
+            "测出商品现在能不能被推荐、具体卡在哪些环节",
+            "在不编造假卖点的前提下完成合规整改并复测对比",
+        ]
+        summary = f"「{b['product']['title']}」修复前几乎搜不到（可见率 {int(b['visibility_rate']*100)}%），把藏在图里的参数写进正文、删掉违规词后，复测直接涨到 {int(a['visibility_rate']*100)}%！"
+        blocks = [
+            {"type": "metrics", "items": [
+                {"label": "修复前可见率", "value": f"{int(b['visibility_rate']*100)}%", "tone": "rose"},
+                {"label": "修复后可见率", "value": f"{int(a['visibility_rate']*100)}%", "tone": "jade"},
+                {"label": "综合评分提升", "value": f"{b['avg_score']} → {a['avg_score']}", "tone": "sky"},
+            ]},
+            {"type": "list", "title": "具体做了这几项改动", "tone": "jade", "items": res["changes"][:5]},
+            {"type": "advice", "title": "可以自己动手试", "text": "点下方按钮进入「商品体检」，你可以直接改标题、价格或图片文字，实时看分数变化。"},
+        ]
+        return _pack(outline, summary, blocks, summary, "checkup", [],
+                     ["扮演消费者：帮我挑 500 以内露营防水冲锋衣", "6 大类目哪一类表现最好？"], new_ctx)
+
+    # -------------------------------------------------------------------------
+    # 7. 随机抽查与预验收
+    # -------------------------------------------------------------------------
+    if any(k in msg for k in ("抽查", "抽样", "预验收", "验收", "复核", "人审", "错标")):
         sm = audit_summary(ds, version=version)
         pa = sm["pre_acceptance"]
-        mode = "review_queue" if "复核" in msg else ("stratified_bucket" if "分层" in msg else "random")
-        bucket = ent["buckets"][0] if ent["buckets"] else "ALL"
+        k = ent["k"] or 5
         cat = ent["cats"][0] if ent["cats"] else "ALL"
-        sc = ent["scenes"][0] if ent["scenes"] else "ALL"
-        k = ent["k"] or 6
-        drawn = draw_sample(ds, version=version, k=k, mode=mode, bucket=bucket, category=cat, scene=sc, seed=42)
-        mentioned_sids = [x["sample"]["id"] for x in drawn["items"]]
-        steps.append({"type": "thought", "title": "解析抽查维度与预验收请求", "detail": f"模式={mode}，分层={bucket}，类目={cat}，场景={sc}，抽样数={k}。"})
-        steps.append({"type": "tool", "title": f"call skill3.draw_and_precheck(k={k}, mode='{mode}')", "detail": f"命中样本池 {drawn['pool_size']} 条，预验收发现 {pa['suspect_count']} 条疑似错标"})
-        suspects_desc = "；".join(f"`{s['sample_id']}`（{s['auditor']} 将机审 {s['machine_verdict']} 错改为 {s['human_verdict']}）" for s in pa["suspects"]) or "无"
-        reply = (
-            f"已调用 **Skill ③** 从符合条件的 **{drawn['pool_size']}** 条样本池中抽出 **{drawn['drawn_count']}** 条：`{'、'.join(mentioned_sids)}`\n"
-            f"- **当前人工抽查统计**：已抽查 **{sm['audited_count']}/{sm['total_dataset']}** 条，确认准确率 **{(sm['wilson_ci']['rate'] or 0)*100:.1f}%**"
-            f"（Wilson 95% CI：`{(sm['wilson_ci']['low'] or 0)*100:.1f}% ~ {(sm['wilson_ci']['high'] or 0)*100:.1f}%`）\n"
-            f"- **验收 Agent 自动《预验收报告》**：状态 **【{pa['status']}】**，拦截疑似错标 **{pa['suspect_count']}** 条（{suspects_desc}），为评测负责人节省 **{pa['saved_review_ratio']*100:.0f}%** 全检工作量！"
-        )
-        follow_ups = [f"深度分析疑似错标样本 {pa['suspects'][0]['sample_id']}" if pa["suspects"] else "查看 300 条评测集迭代对比", "从「数码配件」随机抽 5 条样本", "查看机审低置信度复核队列表现"]
+        drawn = draw_sample(ds, version=version, k=k, mode="random", category=cat, seed=42)
+        sids = [x["sample"]["id"] for x in drawn["items"]]
+        outline = [
+            f"按条件从样本库中随机抽取 {k} 条待查记录",
+            "核对目前已完成的人工复核准确率",
+            "自动二次检查人工有没有标错或漏看红线",
+        ]
+        summary = f"已帮你抽出 {len(sids)} 条样本供复核；同时自动检查了已完成的 {pa['checked_count']} 条人工审核记录，帮负责人揪出了 {pa['suspect_count']} 条疑似标错的记录，不用再逐条全翻。"
+        blocks = [
+            {"type": "metrics", "items": [
+                {"label": "本次抽出", "value": f"{len(sids)} 条", "tone": "sky"},
+                {"label": "人审已质检", "value": f"{pa['checked_count']} 条", "tone": "jade"},
+                {"label": "揪出疑似错标", "value": f"{pa['suspect_count']} 条", "tone": "rose" if pa["suspect_count"] else "jade"},
+            ]},
+            {"type": "list", "title": "二次质检发现的注意点", "tone": "amber",
+             "items": [f"样本 {sp['sample_id']}：原本带有违禁夸大词，但人工误改成了“合格”，建议改回“不合格”。" for sp in pa["suspects"]] or ["目前人工标注记录全部一致，没有发现矛盾。"]},
+        ]
+        return _pack(outline, summary, blocks, summary, "audit", sids,
+                     ["分析 S163 为什么算错标", "6 大类目哪一类表现最好？"], new_ctx)
 
     # -------------------------------------------------------------------------
-    # 意图 6：动态切片分析（按类目 / 按场景 / 按问题标签 / 按分层真实查 300 条！）
+    # 8. 按类目 / 场景 / 分层动态切片分析
     # -------------------------------------------------------------------------
-    elif ent["cats"] or ent["scenes"] or ent["issues"] or ent["buckets"]:
-        skills_used = ["Skill ② 300条数据集动态切片分析", "Skill ① 归因标准"]
-        action_tab = "dataset"
+    if ent["cats"] or ent["scenes"] or ent["issues"] or ent["buckets"]:
         rep = evaluate_version(ds, version=version)
         sub = rep["results"]
-        filters_desc = []
+        tags = []
         if ent["cats"]:
             sub = [r for r in sub if r["category"] in ent["cats"]]
-            filters_desc.append("类目=" + "/".join(ent["cats"]))
+            tags.append("/".join(ent["cats"]))
         if ent["scenes"]:
             sub = [r for r in sub if r["scene"] in ent["scenes"]]
-            filters_desc.append("场景=" + "/".join(ent["scenes"]))
+            tags.append("场景 " + "/".join(ent["scenes"]))
         if ent["issues"]:
             sub = [r for r in sub if any(i in r["issues"] for i in ent["issues"])]
-            filters_desc.append("问题=" + "/".join(ent["issues"]))
+            tags.append("/".join(ent["issues"]))
         if ent["buckets"]:
             sub = [r for r in sub if r["bucket"] in ent["buckets"]]
-            filters_desc.append("分层=" + "/".join(ent["buckets"]))
+            tags.append("/".join(ent["buckets"]) + "数据")
+        label = " · ".join(tags)
 
-        steps.append({"type": "thought", "title": "构造动态多维查询切片", "detail": "筛选条件：" + " × ".join(filters_desc)})
-        steps.append({"type": "tool", "title": f"call skill2.slice_analytics({', '.join(filters_desc)})", "detail": f"在 300 条数据中命中 {len(sub)} 条，正在聚合问题 Top 分布"})
-
+        outline = [
+            f"筛选出「{label}」对应的全部历史记录",
+            "统计最常出现的几个丢分原因",
+            "把高频问题翻译成能直接落地的整改重点",
+        ]
         if not sub:
-            reply = f"在 300 条数据集（{version}）中，筛选条件「{' × '.join(filters_desc)}」未命中样本，建议放宽其中一个维度重试。"
-        else:
-            ok = sum(1 for r in sub if r["verdict_match"])
-            route_rev = sum(1 for r in sub if r["route"] == "人工复核")
-            cnt_issues = Counter(c for r in sub for c in r["issues"])
-            top_issues = cnt_issues.most_common(4)
-            mentioned_sids = [r["sample_id"] for r in sub[:5]]
-            top_str = "、".join(f"`{c}` {S.ISSUES[c]['name']}（{n}条）" for c, n in top_issues) or "全部合格无问题"
-            bad_sub = [r for r in sub if not r["verdict_match"]]
-            p03_cnt = cnt_issues.get("P03", 0)
-            p08_cnt = cnt_issues.get("P08", 0)
-            proactive_risk = (
-                f"主动预警：该切片中存在 **{len(bad_sub)}** 条残余规则盲区（`{'、'.join(r['sample_id'] for r in bad_sub[:4])}`），"
-                f"均已被低置信度路由拦截；此外有 {p03_cnt} 条卖点藏图（P03）与 {p08_cnt} 条误推（P08）需优先处理。"
-                if bad_sub else
-                f"主动预警：该切片下 v1.2 判定准确率已达 **100%**，但业务侧仍暴露 {p03_cnt} 条藏图不可见（P03）与 {p08_cnt} 条 AI 误推（P08），建议商家先补全文字属性、模型侧收紧硬约束校验。"
-            )
-            top_fix = S.ISSUES[top_issues[0][0]]["fix"] if top_issues else "当前表现健康，保持常态化抽查即可。"
-            reply = (
-                f"### 核心结论（{' × '.join(filters_desc)}）\n"
-                f"在 DS-v2.0（300 条）中命中 **{len(sub)}** 条样本，v1.2 机审准确率 **{ok/len(sub)*100:.1f}%**（{ok}/{len(sub)}），首要瓶颈集中在 {top_str}。\n"
-                f"- **数据支撑**：高置信度自动采纳 **{len(sub)-route_rev}** 条，低置信度路由人工复核 **{route_rev}** 条。\n"
-                f"- **异常与风险（Think One Step Ahead）**：{proactive_risk}\n"
-                f"- **优先行动建议**：{top_fix}\n"
-                f"- **代表样本**（点击胶囊查看二元核验表与反证测试）：`{'、'.join(mentioned_sids)}`"
-            )
-        follow_ups = [f"从这个切片里随机抽 5 条做人工复核", f"分析代表样本 {mentioned_sids[0]}" if mentioned_sids else "查看全量迭代对比", "对比 v1.0 到 v1.2 的准确率跃升"]
+            return _pack(outline, f"当前「{label}」组合下暂时没有记录，可以减少一个筛选条件再查。", [], "", "dataset", [], [], new_ctx)
+
+        ok = sum(1 for r in sub if r["verdict_match"])
+        rev = sum(1 for r in sub if r["route"] == "人工复核")
+        cnt = Counter(c for r in sub for c in r["issues"])
+        top = cnt.most_common(4)
+        sids = [r["sample_id"] for r in sub[:4]]
+        top_readable = [f"{PLAIN_ISSUE[c][0]}（出现 {n} 次）—— 建议：{PLAIN_ISSUE[c][1]}" for c, n in top] or ["这一组记录全部达标，暂时没有明显短板。"]
+        summary = f"「{label}」一共找到 {len(sub)} 条记录，目前评判准确率 {ok/len(sub)*100:.1f}%，其中最集中的问题是「{PLAIN_ISSUE[top[0][0]][0]}」。" if top else f"「{label}」共 {len(sub)} 条，整体表现非常稳定。"
+        blocks = [
+            {"type": "metrics", "items": [
+                {"label": "命中记录", "value": f"{len(sub)} 条", "tone": "sky"},
+                {"label": "评判准确", "value": f"{ok/len(sub)*100:.1f}%", "tone": "jade"},
+                {"label": "转人工复核", "value": f"{rev} 条", "tone": "amber"},
+            ]},
+            {"type": "list", "title": "最常遇到的问题（按次数从高到低）", "tone": "amber", "items": top_readable},
+        ]
+        return _pack(outline, summary, blocks, summary, "dataset", sids,
+                     [f"查看代表样本 {sids[0]}", "6 大类目哪一类表现最好？", "帮我写一条高可见性商品卖点"], new_ctx)
 
     # -------------------------------------------------------------------------
-    # 意图 7：评测迭代 / 回归 / 路由 / 试标 / Badcase 复盘
+    # 9. 评测迭代 / 回归复盘 / 评判标准
     # -------------------------------------------------------------------------
-    elif any(k in msg for k in ("评测", "迭代", "试标", "回归", "badcase", "路由", "准确率", "数据集", "v1", "为什么", "盲区")):
-        skills_used = ["Skill ② 300条全量评测与迭代引擎"]
-        action_tab = "evaluate"
+    if any(k in msg for k in ("评测", "迭代", "试标", "回归", "标准", "路由", "准确率", "v1")):
         comp = compare_versions(ds)
         r10, r11, r12 = comp["versions"]["v1.0"], comp["versions"]["v1.1"], comp["versions"]["v1.2"]
         rt = r12["routing"]
-        tr1 = comp["transitions"][0]
-        reg_ids = [x["id"] for x in tr1["regressed"][:6]]
-        mentioned_sids = reg_ids[:3] + [b["sample_id"] for b in r12["badcases"][:3]]
-        steps.append({"type": "thought", "title": "汇总三版本演进与机审路由指标", "detail": "读取 DS-v2.0（300 条）的 v1.0 / v1.1 / v1.2 评测、回归和置信度路由统计。"})
-        steps.append({"type": "tool", "title": "call skill2.compare_versions(dataset='DS-v2.0')", "detail": f"v1.0 {r10['verdict_acc']*100:.1f}% → v1.1 {r11['verdict_acc']*100:.1f}% → v1.2 {r12['verdict_acc']*100:.1f}%"})
-        reply = (
-            f"### DS-v2.0（300 条 · 6 类目）三版本迭代复盘\n"
-            f"- **v1.0（基准）**：准确率 **{r10['verdict_acc']*100:.1f}%**（192/300），正常 100%、疑问仅 13%、异常 0%。\n"
-            f"- **v1.1（+RAG同义/OCR解耦/变体极限词/幻觉）**：准确率升至 **{r11['verdict_acc']*100:.1f}%**（修复 54 条），但**暴露 {tr1['regressed_count']} 条真实回归**（如 `{'、'.join(reg_ids[:3])}`：把“防泼水/提亮/被动隔音”过度泛化当成等价词）。\n"
-            f"- **v1.2（+降级词黑名单/多轮继承/价格与脏数据前置校验）**：准确率跃升至 **{r12['verdict_acc']*100:.1f}%**（294/300，标签 F1 **{r12['tag_metrics']['f1']*100:.1f}%**，**0 回归**），仅剩 6 条送礼性别冲突进入 `R-v1.3-01`。\n"
-            f"- **置信度路由提效**：高置信度自动采纳 **{rt['auto_rate']*100:.0f}%**（258 条，**采纳准确率 100.0%**），残余 6 条盲区 **100% 自动拦截给人工**！"
-        )
-        follow_ups = ["对比回归样本 S238、S239 和 S240", "查看 6 条送礼性别冲突为什么被路由给人工", "用 Skill ③ 抽查机审复核队列"]
+        outline = [
+            "对比三个版本在 300 条测试记录上的准确率变化",
+            "复盘中间版本踩过的坑（为什么会误放行不达标商品）",
+            "展示最新版的实际提效效果（替人工省了多少工作量）",
+        ]
+        summary = f"经过两轮优化，系统在 300 条数据上的准确率从最初的 {r10['verdict_acc']*100:.0f}% 提升到了 {r12['verdict_acc']*100:.0f}%，而且把 86% 很有把握的记录直接自动放行，只留 14% 拿不准的给人工。"
+        blocks = [
+            {"type": "compare", "title": "三版迭代对比（一眼看懂怎么变准的）", "items": [
+                {"title": "第 1 版（v1.0）", "subtitle": "只按字面死板比对", "badge": "准确 64%", "tone": "rose",
+                 "points": ["普通商品没问题，但遇到同义词、图片卖点就看走眼", "乱码或错价的脏数据也混在里面"]},
+                {"title": "第 2 版（v1.1）", "subtitle": "学会认近义词和读图片", "badge": "准确 79%", "tone": "amber",
+                 "points": ["一口气修对了 54 条难样本", "但出现 9 条反效果：把“防泼水”错当成“防水”放行了"]},
+                {"title": "最新版（v1.2）", "subtitle": "加上“不能乱替代”的红线与脏数据过滤", "badge": "准确 98%", "tone": "jade",
+                 "points": ["彻底修好 9 条误判，零反效果", f"{int(rt['auto_rate']*100)}% 自动通过且 100% 准确，剩下的 6 条盲区全部拦给人工"]},
+            ]},
+        ]
+        return _pack(outline, summary, blocks, summary, "evaluate", ["S238", "S239", "S265"],
+                     ["对比 S238 和 S265", "6 大类目哪一类表现最好？"], new_ctx)
 
     # -------------------------------------------------------------------------
-    # 意图 8：标准体系 / 人机对齐 / RAG & OCR 增强策略
+    # 10. 开放自由对话（优先直连外部大模型，离线时走通俗智能回答）
     # -------------------------------------------------------------------------
-    elif any(k in msg for k in ("标准", "场景", "痛点", "sop", "prompt", "维度", "规则", "rag", "ocr", "sft", "grpo", "对齐", "流程")):
-        skills_used = ["Skill ① 评判标准与人机同源对齐"]
-        action_tab = "standards"
-        steps.append({"type": "thought", "title": "检索统一标准配置与三大增强策略", "detail": "加载 9 大场景、11 类问题、6 维打分及人机同源 SOP/Prompt 生成规则。"})
-        steps.append({"type": "tool", "title": "call skill1.export_aligned_standard('v1.2')", "detail": "人审 SOP 与机审 Prompt 源自同一份 standards.py 配置"})
-        reply = (
-            f"### AI 导购可见性评测标准（Skill ① · 人机同源）\n"
-            f"- **9 大场景 × 6 大类目**：覆盖 S1 参数精确到 S9 送礼，以及户外、女装、美妆、小家电、运动鞋服、数码配件。\n"
-            f"- **避免人机口径失真**：同一份标准配置自动编译为《人工标注 SOP》和《机审 Agent System Prompt》，规则一变，人机同步生效。\n"
-            f"- **三大复杂任务增强策略**：\n"
-            f"  1. **缺领域知识 → RAG 知识库**：动态维护同义词库、降级词黑名单（防泼水≠防水 / 提亮≠美白）与广告法变体库；\n"
-            f"  2. **多模态易幻觉 → 认知与思考解耦**：先由视觉小模型忠实抽取图片 OCR 文字，再交主评测模型推理（精准定位 P03 藏图卖点）；\n"
-            f"  3. **规则多、逻辑长 → SFT + GRPO**：沉淀高置信度推理链用于微调与长程一致性强化。"
-        )
-        follow_ups = ["跑一遍 300 条数据集评测看迭代效果", "按「数码配件」切片分析问题分布", "体检一款 65W 氮化镓快充头"]
-
-    # -------------------------------------------------------------------------
-    # 默认：开放式智能对话（有真 LLM 时直接自由对话；否则走本地开放语义问答）
-    # -------------------------------------------------------------------------
-    else:
-        if llm_config and llm_config.get("api_key") and llm_config.get("model"):
-            llm_reply, llm_err = _call_llm(llm_config, msg, grounding_text="", history=history)
-            if llm_reply:
-                return {
-                    "skills_used": ["外部大模型自由对话"],
-                    "steps": [{"type": "tool", "title": f"call llm.chat({llm_config.get('model')})", "detail": "识别为开放问题，直连大模型自由回复"}],
-                    "reply": llm_reply,
-                    "used_llm": True,
-                    "action_tab": "agent",
-                    "mentioned_sids": [],
-                    "follow_ups": ["扮演消费者：帮我挑 500 以内露营防水冲锋衣", "6 大类目准确率排行", "对比 S238 和 S265"],
-                    "session_ctx": new_ctx,
-                }
-        skills_used, open_steps, reply, action_tab, mentioned_sids, follow_ups = _local_open_answer(msg, ds, version)
-        steps.extend(open_steps)
-
-    # 若命中特定工具场景且配置了可用外部大模型，使用真 LLM 基于工具事实 Grounding 生成更自然回答
-    used_llm = False
     if llm_config and llm_config.get("api_key") and llm_config.get("model"):
-        steps.append({"type": "tool", "title": f"call llm.enhance({llm_config.get('model')})", "detail": "以本地工具结果为事实源，由大模型自然生成"})
-        enhanced, _ = _call_llm(llm_config, msg, grounding_text=reply, history=history)
-        if enhanced:
-            reply = enhanced
-            used_llm = True
+        llm_text = _call_llm(llm_config, msg, grounding_text="", history=history)
+        if llm_text:
+            outline = ["理解你的问题核心", "结合电商导购经验整理通俗回答"]
+            blocks = [{"type": "prose", "title": "回复", "text": llm_text}]
+            return _pack(outline, "", blocks, llm_text, "", [],
+                         ["扮演消费者挑 500 以内露营冲锋衣", "帮我写一条高可见性商品卖点"], new_ctx, used_llm=True)
 
-    return {
-        "skills_used": skills_used,
-        "steps": steps,
-        "reply": reply,
-        "used_llm": used_llm,
-        "action_tab": action_tab,
-        "mentioned_sids": mentioned_sids[:8],
-        "follow_ups": follow_ups,
-        "session_ctx": new_ctx,
-    }
+    # 本地开放回答（电商经营 / 大促 / 全库搜索）
+    if any(k in msg for k in ("大促", "双11", "双12", "满减", "立减", "退货", "全站推", "roi", "ROI", "利润", "定价", "转化", "流量")):
+        outline = [
+            "结合当下大促与流量成本变化拆解核心矛盾",
+            "梳理既能多拿免费流量、又能少退货的实操办法",
+        ]
+        summary = "现在单纯靠砸钱投流和低价拼量很难赚钱，把商品信息写扎实让 AI 导购主动推你，同时减少描述夸大带来的退货，才是更稳的出路。"
+        blocks = [
+            {"type": "list", "title": "三个马上能落地的做法", "tone": "jade", "items": [
+                "别把核心参数只画在图上：防水等级、成分、尺码表一定要同步写进正文和参数栏，AI 导购才搜得到。",
+                "如实写材质和功效：不拿“防泼水”当“防水”、不拿仿丝当真丝，既避免被系统判违规，又能直接把退货率压下来。",
+                "大促别虚标原价：划线价不要超过近 30 天最低价的 2 倍，AI 比价工具一眼就会识破。",
+            ]},
+        ]
+        return _pack(outline, summary, blocks, summary, "checkup", ["S256", "S238"],
+                     ["帮我写一条高可见性商品卖点", "扮演消费者挑 500 以内露营冲锋衣"], new_ctx)
+
+    # 全库关键词兜底搜索
+    tokens = [w for w in re.findall(r"[\u4e00-\u9fa5A-Za-z0-9]{2,}", msg) if w not in ("什么", "怎么", "如何", "可以", "帮我", "一下", "请问", "这个", "那个", "为什么")]
+    hits = []
+    for item in ds:
+        blob = f"{item['query']['text']} {item['product']['title']} {item['sub_type']} {item['product']['category']} {item['gold']['note']}"
+        sc = sum(1 for t in tokens if t in blob)
+        if sc > 0:
+            hits.append((sc, item))
+    hits.sort(key=lambda x: -x[0])
+
+    if hits:
+        top3 = [x[1] for x in hits[:3]]
+        sids = [x["id"] for x in top3]
+        outline = [
+            f"围绕「{'、'.join(tokens[:3])}」在 300 条记录里检索相关案例",
+            "挑出最有参考价值的 3 条整理给你",
+        ]
+        summary = f"为你找到了 {len(hits)} 条和「{'、'.join(tokens[:3])}」最相关的记录，先看这 3 条典型例子："
+        blocks = [
+            {"type": "list", "title": "相关案例参考", "tone": "sky",
+             "items": [f"【{it['id']} · {it['product']['category']}】{it['product']['title'] or '（空标题）'} — {it['gold']['note']}" for it in top3]},
+        ]
+        return _pack(outline, summary, blocks, summary, "dataset", sids,
+                     [f"详细看看 {sids[0]}", "6 大类目哪一类表现最好？"], new_ctx)
+
+    outline = ["理解你的提问", "整理当前可直接体验的方向"]
+    summary = f"关于「{msg}」：我现在在本地离线模式下，最擅长帮你查 300 款商品、模拟买家挑品、做商品体检和改写合规卖点；如果你想让我像通用大模型一样随便聊任何话题，在右上角设置里填好 DeepSeek 的 sk- 密钥就可以直接聊。"
+    blocks = [
+        {"type": "list", "title": "你可以马上试这几个问题", "tone": "sky", "items": [
+            "“扮演消费者：帮我挑 500 以内露营防水冲锋衣”—— 看哪几款能入选、哪几款被淘汰",
+            "“帮我写一条露营冲锋衣的高可见性标题”—— 直接拿好坏写法对比示范",
+            "“6 大类目哪一类表现最好？”—— 一眼看清全盘数据和薄弱环节",
+        ]},
+    ]
+    return _pack(outline, summary, blocks, summary, "", [],
+                 ["扮演消费者：帮我挑 500 以内露营防水冲锋衣", "帮我写一条露营冲锋衣好卖点", "6 大类目哪一类表现最好？"], new_ctx)

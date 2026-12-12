@@ -587,6 +587,136 @@
   .react-kind { font-weight: 600; color: var(--sky); flex-shrink: 0; width: 42px; }
   .react-kind.tool { color: var(--jade); }
 
+  /* 渐进式步骤大纲与结构化答案排版元素 */
+  .ai-loading-row {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: 13px;
+    color: var(--text-2);
+    padding: 4px 2px;
+  }
+  .spin-ring {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 2px solid var(--sky-soft);
+    border-top-color: var(--sky);
+    animation: spin360 0.75s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin360 { to { transform: rotate(360deg); } }
+
+  .outline-box {
+    background: var(--inner-tint);
+    border-radius: var(--r-inner);
+    padding: var(--sp-3);
+    margin-bottom: var(--sp-3);
+  }
+  .outline-head {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-3);
+    margin-bottom: var(--sp-2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .outline-item {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: 4px 0;
+    font-size: 12.5px;
+    color: var(--text-3);
+    transition: color 0.2s ease, opacity 0.2s ease;
+  }
+  .outline-item.running { color: var(--text-1); font-weight: 500; }
+  .outline-item.done { color: var(--text-2); }
+  .step-ico {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 11px;
+    background: var(--inner-tint-strong);
+    color: var(--text-3);
+  }
+  .outline-item.running .step-ico { background: var(--sky-soft); color: var(--sky); }
+  .outline-item.done .step-ico { background: var(--jade-soft); color: var(--jade); }
+
+  .ans-body { display: flex; flex-direction: column; gap: var(--sp-3); animation: fadeIn 0.22s ease; }
+  .ans-summary {
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-inner);
+    background: var(--sky-soft);
+    color: var(--text-1);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.65;
+    border-left: 3px solid var(--sky);
+  }
+  .ans-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+  .ans-metric {
+    background: var(--inner-tint);
+    border-radius: 10px;
+    padding: var(--sp-2) var(--sp-3);
+  }
+  .ans-metric-lbl { font-size: 11px; color: var(--text-3); }
+  .ans-metric-val { font-size: 17px; font-weight: 600; margin-top: 2px; color: var(--text-1); }
+  .ans-metric-val.jade { color: var(--jade); }
+  .ans-metric-val.rose { color: var(--rose); }
+  .ans-metric-val.amber { color: var(--amber); }
+  .ans-metric-val.sky { color: var(--sky); }
+
+  .ans-section {
+    background: var(--inner-tint);
+    border-radius: var(--r-inner);
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .ans-section-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-1);
+    margin-bottom: var(--sp-2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ans-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--sky); }
+  .ans-dot.jade { background: var(--jade); }
+  .ans-dot.rose { background: var(--rose); }
+  .ans-dot.amber { background: var(--amber); }
+  .ans-dot.slate { background: var(--text-3); }
+
+  .ans-list { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-2); line-height: 1.6; }
+  .ans-compare {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: var(--sp-2);
+  }
+  .ans-cmp-card {
+    background: var(--card-solid);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-inner);
+    padding: var(--sp-3);
+  }
+  .ans-advice {
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-inner);
+    background: var(--jade-soft);
+    font-size: 13px;
+    color: var(--text-1);
+    line-height: 1.6;
+  }
+
   .chip-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin: var(--sp-3) 0 var(--sp-2); }
   .chip {
     padding: 5px 12px;
@@ -981,7 +1111,6 @@
     <div class="nav-item lg-rim active" data-tab="agent">
       <span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
       <span>助手对话</span>
-      <span class="nav-badge">ReAct</span>
     </div>
     <div class="nav-item lg-rim" data-tab="checkup">
       <span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
@@ -1058,10 +1187,7 @@
     <section class="tab-panel active" id="tab-agent">
       <div class="ai-workspace">
         <div class="ai-ws-header">
-          <div style="display:flex;align-items:center;gap:var(--sp-2);">
-            <h1 class="page-title" style="font-size:20px;">AI 导购助手</h1>
-            <span class="tag t-jade" id="ws-engine-tag">智能模式</span>
-          </div>
+          <h1 class="page-title" style="font-size:20px;">AI 导购助手</h1>
           <button class="lg-btn lg-rim sm" onclick="clearChat()">新对话</button>
         </div>
 
@@ -1069,13 +1195,13 @@
           <div class="chat-shell">
             <div class="chat-stream" id="chat-messages"></div>
             <div class="chip-row" id="chat-quick-chips">
-              <button class="chip" onclick="sendChat('扮演消费者：帮我挑 500 以内露营防水冲锋衣')">模拟消费者挑冲锋衣</button>
-              <button class="chip" onclick="sendChat('数码配件类目现在有哪些高发问题？')">数码配件问题切片</button>
-              <button class="chip" onclick="sendChat('对比 S238 和 S265')">对比 S238 与 S265</button>
-              <button class="chip" onclick="sendChat('帮我写一条露营冲锋衣的高可见性标题和卖点')">写高可见性商品卖点</button>
+              <button class="chip" onclick="sendChat('扮演消费者：帮我挑 500 以内露营防水冲锋衣')">帮我挑露营冲锋衣</button>
+              <button class="chip" onclick="sendChat('对比 S238 和 S265')">对比两款典型案例</button>
+              <button class="chip" onclick="sendChat('数码配件类目现在有哪些高发问题？')">数码配件常见问题</button>
+              <button class="chip" onclick="sendChat('帮我写一条露营冲锋衣的高可见性标题和卖点')">怎么写好商品卖点</button>
             </div>
             <div class="chat-compose">
-              <input type="text" id="chat-input" placeholder="输入任意问题，或查询样本、类目、选品、合规文案..." onkeydown="if(event.key==='Enter') sendChat()" />
+              <input type="text" id="chat-input" placeholder="直接问你想了解的商品、类目、对比或改写建议..." onkeydown="if(event.key==='Enter') sendChat()" />
               <button class="lg-btn-accent lg-rim has-ico" onclick="sendChat()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                 <span>发送</span>
@@ -1684,7 +1810,7 @@ function renderAgentHome() {
   mountHtml(document.getElementById("agent-kpis"), html);
 }
 
-/* ==================== 对话助手 ==================== */
+/* ==================== 对话助手（渐进步骤大纲 + 通俗结构化卡片） ==================== */
 function fmtSafeMd(text) {
   return escHtml(text)
     .replace(/^### (.+)$/gm, "<div style='font-size:14.5px;font-weight:700;margin:4px 0 6px;'>$1</div>")
@@ -1696,62 +1822,101 @@ function fmtSafeMd(text) {
 function showWelcomeChat() {
   CHAT_HISTORY = [];
   SESSION_CTX = {};
-  mountHtml(document.getElementById("chat-messages"), "");
-  appendBotMsg({
-    skills_used: ["AI 导购助手"],
-    steps: [],
-    reply: "直接提问即可——查样本、按类目分析、模拟消费者挑品、写合规卖点或任意开放问题都可以。",
-    follow_ups: [],
-  });
+  const box = document.getElementById("chat-messages");
+  mountHtml(box, `
+    <div class="msg bot">
+      <div style="font-size:14px;font-weight:600;margin-bottom:4px;">有什么我可以帮你的？</div>
+      <div style="font-size:13px;color:var(--text-2);">不管是帮买家挑品、对比两款商品问题、查某个类目常踩的坑，还是帮你改商品标题和卖点，直接问就行。</div>
+    </div>
+  `);
 }
 
 function clearChat() {
   showWelcomeChat();
-  toast("已开启新对话并清空上下文");
+  toast("已开启新对话");
 }
 
-function appendBotMsg(res) {
-  const box = document.getElementById("chat-messages");
-  const skillsHtml = (res.skills_used || []).map((s) => `<span class="tag t-sky">${escHtml(s)}</span>`).join("") +
-    (res.used_llm ? `<span class="tag t-jade">外部大模型润色</span>` : "");
-
-  const stepsHtml = (res.steps && res.steps.length) ? `
-    <div class="react-box">
-      ${res.steps.map((st) => `
-        <div class="react-step">
-          <span class="react-kind ${st.type === 'tool' ? 'tool' : ''}">${st.type === 'tool' ? '调用' : '思考'}</span>
-          <span><strong>${escHtml(st.title)}</strong>：${escHtml(st.detail)}</span>
+function renderAnswerBlocksHtml(res) {
+  const parts = [];
+  if (res.summary) {
+    parts.push(`<div class="ans-summary">${fmtSafeMd(res.summary)}</div>`);
+  }
+  for (const blk of (res.blocks || [])) {
+    if (blk.type === "metrics") {
+      parts.push(`
+        <div class="ans-metrics">
+          ${(blk.items || []).map((m) => `
+            <div class="ans-metric">
+              <div class="ans-metric-lbl">${escHtml(m.label)}</div>
+              <div class="ans-metric-val ${escHtml(m.tone || '')}">${escHtml(m.value)}</div>
+            </div>
+          `).join("")}
         </div>
-      `).join("")}
-    </div>
-  ` : "";
+      `);
+    } else if (blk.type === "compare") {
+      parts.push(`
+        <div>
+          <div class="ans-section-title"><span class="ans-dot sky"></span><span>${escHtml(blk.title)}</span></div>
+          <div class="ans-compare">
+            ${(blk.items || []).map((c) => `
+              <div class="ans-cmp-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                  <strong style="font-size:13px;">${escHtml(c.title)}</strong>
+                  <span class="tag t-${escHtml(c.tone || 'slate')}">${escHtml(c.badge)}</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-3);margin-bottom:8px;">${escHtml(c.subtitle)}</div>
+                <ul class="ans-list" style="font-size:12.5px;gap:4px;">
+                  ${(c.points || []).map((p) => `<li>${escHtml(p)}</li>`).join("")}
+                </ul>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `);
+    } else if (blk.type === "list") {
+      parts.push(`
+        <div class="ans-section">
+          <div class="ans-section-title"><span class="ans-dot ${escHtml(blk.tone || 'sky')}"></span><span>${escHtml(blk.title)}</span></div>
+          <ul class="ans-list">
+            ${(blk.items || []).map((it) => `<li>${fmtSafeMd(it)}</li>`).join("")}
+          </ul>
+        </div>
+      `);
+    } else if (blk.type === "advice") {
+      parts.push(`
+        <div class="ans-advice">
+          <div style="font-size:12px;font-weight:600;color:var(--jade);margin-bottom:3px;">${escHtml(blk.title || "建议")}</div>
+          <div>${fmtSafeMd(blk.text)}</div>
+        </div>
+      `);
+    } else if (blk.type === "prose") {
+      parts.push(`<div style="font-size:13.5px;line-height:1.7;color:var(--text-1);">${fmtSafeMd(blk.text)}</div>`);
+    }
+  }
+
+  if (!parts.length && res.reply) {
+    parts.push(`<div style="font-size:13.5px;line-height:1.68;">${fmtSafeMd(res.reply)}</div>`);
+  }
 
   const sidChips = (res.mentioned_sids && res.mentioned_sids.length) ? `
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-      <span style="font-size:11.5px;color:var(--text-3);align-self:center;">相关样本：</span>
-      ${res.mentioned_sids.map((id) => `<button class="chip" onclick="openSampleDrawer('${escHtml(id)}')">查看 ${escHtml(id)}</button>`).join("")}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <span style="font-size:11.5px;color:var(--text-3);">查看原文记录：</span>
+      ${res.mentioned_sids.map((id) => `<button class="chip" onclick="openSampleDrawer('${escHtml(id)}')">${escHtml(id)}</button>`).join("")}
     </div>
   ` : "";
 
-  const tabLabels = { checkup: "前往「商品体检」", standards: "前往「评判标准」", evaluate: "前往「评测迭代」", audit: "前往「抽查验收」", dataset: "前往「全量数据集」" };
-  const followHtml = (res.follow_ups && res.follow_ups.length) ? `
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--divider);">
-      ${res.follow_ups.map((q) => `<button class="chip" data-follow="${escHtml(q)}" onclick="sendChat(this.dataset.follow)">${escHtml(q)}</button>`).join("")}
+  const tabLabels = { checkup: "去商品体检看看", standards: "查看评判标准", evaluate: "查看评测迭代", audit: "前往抽查验收", dataset: "在数据集里查看" };
+  const followHtml = ((res.follow_ups && res.follow_ups.length) || (res.action_tab && tabLabels[res.action_tab])) ? `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--divider);align-items:center;">
+      ${(res.follow_ups || []).map((q) => `<button class="chip" data-follow="${escHtml(q)}" onclick="sendChat(this.dataset.follow)">${escHtml(q)}</button>`).join("")}
       ${res.action_tab && tabLabels[res.action_tab] ? `<button class="lg-btn-accent lg-rim sm" onclick="switchTab('${escHtml(res.action_tab)}')">${escHtml(tabLabels[res.action_tab])}</button>` : ""}
     </div>
   ` : "";
 
-  appendHtml(box, `
-    <div class="msg bot">
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">${skillsHtml}</div>
-      ${stepsHtml}
-      <div>${fmtSafeMd(res.reply)}</div>
-      ${sidChips}
-      ${followHtml}
-    </div>
-  `);
-  box.scrollTop = box.scrollHeight;
+  return `<div class="ans-body">${parts.join("")}${sidChips}${followHtml}</div>`;
 }
+
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 async function sendChat(preset) {
   const input = document.getElementById("chat-input");
@@ -1764,21 +1929,69 @@ async function sendChat(preset) {
   box.scrollTop = box.scrollHeight;
   CHAT_HISTORY.push({ role: "user", content: text });
 
-  const r = await fetch("/api/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      message: text,
-      version: "v1.2",
-      history: CHAT_HISTORY.slice(-6),
-      session_ctx: SESSION_CTX,
-      llm_config: getLlmConfig(),
-    }),
-  });
-  const data = await r.json();
+  /* 阶段 1：轻量加载中提示 */
+  const msgEl = document.createElement("div");
+  msgEl.className = "msg bot";
+  mountHtml(msgEl, `<div class="ai-loading-row"><span class="spin-ring"></span><span>正在整理处理步骤…</span></div>`);
+  box.appendChild(msgEl);
+  box.scrollTop = box.scrollHeight;
+
+  const [data] = await Promise.all([
+    fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: text,
+        version: "v1.2",
+        history: CHAT_HISTORY.slice(-6),
+        session_ctx: SESSION_CTX,
+        llm_config: getLlmConfig(),
+      }),
+    }).then((r) => r.json()),
+    sleep(220),
+  ]);
+
   SESSION_CTX = data.session_ctx || SESSION_CTX;
-  CHAT_HISTORY.push({ role: "assistant", content: data.reply });
-  appendBotMsg(data);
+  CHAT_HISTORY.push({ role: "assistant", content: data.summary || data.reply || "" });
+
+  /* 阶段 2：先呈现步骤大纲，再逐条平滑加载完成 */
+  const outline = Array.isArray(data.outline) ? data.outline : [];
+  if (outline.length) {
+    mountHtml(msgEl, `
+      <div class="outline-box">
+        <div class="outline-head"><span>处理步骤</span><span class="ot-state">加载中…</span></div>
+        <div class="ot-list">
+          ${outline.map((st, idx) => `
+            <div class="outline-item" data-step-idx="${idx}">
+              <span class="step-ico">${idx + 1}</span>
+              <span>${escHtml(st)}</span>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+      <div class="ans-slot"></div>
+    `);
+    box.scrollTop = box.scrollHeight;
+
+    const rows = msgEl.querySelectorAll(".outline-item");
+    for (let i = 0; i < rows.length; i++) {
+      rows[i].classList.add("running");
+      mountHtml(rows[i].querySelector(".step-ico"), `<span class="spin-ring" style="width:11px;height:11px;border-width:1.8px;"></span>`);
+      await sleep(260);
+      rows[i].classList.remove("running");
+      rows[i].classList.add("done");
+      rows[i].querySelector(".step-ico").textContent = "✓";
+    }
+    const stLbl = msgEl.querySelector(".ot-state");
+    if (stLbl) stLbl.textContent = "已完成";
+
+    /* 阶段 3：平滑展现最终清晰答案卡片 */
+    mountHtml(msgEl.querySelector(".ans-slot"), renderAnswerBlocksHtml(data));
+    box.scrollTop = box.scrollHeight;
+  } else {
+    mountHtml(msgEl, renderAnswerBlocksHtml(data));
+    box.scrollTop = box.scrollHeight;
+  }
 }
 
 /* ==================== TAB 2: 商品体检 ==================== */
