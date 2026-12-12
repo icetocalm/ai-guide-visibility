@@ -760,15 +760,166 @@
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
 
+  /* 移动端专属顶部栏与底部悬浮表镜液态玻璃 Tab Bar（桌面端隐藏） */
+  .mobile-header {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 35;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) var(--sp-4) 10px;
+    background-color: var(--frosted-bg);
+    background-image: var(--grain);
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    border-bottom: 1px solid var(--frosted-border);
+  }
+  .mobile-tabbar {
+    display: none;
+    position: fixed;
+    left: var(--sp-3);
+    right: var(--sp-3);
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 45;
+    height: 60px;
+    padding: 4px 6px;
+    border-radius: 30px;
+    background-color: var(--glass-btn-bg);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    box-shadow: 0 4px 20px rgba(15, 24, 36, 0.14), 0 1px 2px rgba(15, 24, 36, 0.06);
+    align-items: center;
+    justify-content: space-around;
+    user-select: none;
+  }
+  .m-tab {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--text-3);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
+  }
+  .m-tab:active { transform: scale(0.94); }
+  .m-tab.active {
+    background: var(--sky-soft);
+    color: var(--sky);
+    font-weight: 600;
+  }
+
+  [data-reduce-transparency="true"] .mobile-header,
+  [data-reduce-transparency="true"] .mobile-tabbar {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: var(--card-solid) !important;
+  }
+
+  /* 桌面与移动端多断点自适应 */
   @media (max-width: 1180px) {
     .pipeline-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .grid-4, .switch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .grid-3, .grid-2, .chat-layout, .compare-grid { grid-template-columns: 1fr; }
     .compare-mid { transform: rotate(90deg); height: 28px; }
   }
-  @media (max-width: 800px) {
-    .sidebar { width: 204px; }
-    .main { margin-left: 204px; padding: var(--sp-4); }
+  @media (max-width: 860px) {
+    html, body { overflow-x: clip; }
+    .desktop-workbench { flex-direction: column; }
+    .sidebar { display: none; }
+    .desktop-top-meta { display: none !important; }
+    .mobile-header { display: flex; }
+    .mobile-tabbar { display: flex; }
+
+    .main {
+      margin-left: 0;
+      width: 100%;
+      padding: var(--sp-3) var(--sp-3) calc(92px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* 手机端 6 步流程条改横向丝滑滑动卡片，不占竖屏空间 */
+    .pipeline-strip {
+      display: flex;
+      overflow-x: auto;
+      gap: var(--sp-2);
+      padding-bottom: 4px;
+      margin-bottom: var(--sp-3);
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .pipeline-strip::-webkit-scrollbar { display: none; }
+    .pipe-step {
+      flex: 0 0 164px;
+      scroll-snap-align: start;
+      padding: var(--sp-2) var(--sp-3);
+    }
+    .pipe-desc { -webkit-line-clamp: 1; }
+
+    .topbar { margin-bottom: var(--sp-3); gap: var(--sp-2); }
+    .page-title { font-size: 20px; }
+    .page-desc { font-size: 12.5px; }
+
+    .card { padding: var(--sp-4); border-radius: 16px; margin-bottom: var(--sp-3); }
+    .kpi-card { padding: var(--sp-3) var(--sp-4); border-radius: 16px; }
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); margin-bottom: var(--sp-3); }
+    .hero-num { font-size: 36px; }
+    .kpi-val { font-size: 24px; }
+    .kpi-sub { font-size: 11px; }
+
+    /* 手机端聊天区和快捷芯片优化 */
+    .chat-shell { height: min(500px, calc(100dvh - 280px)); min-height: 360px; }
+    .msg { max-width: 94%; padding: var(--sp-3); font-size: 13px; }
+    .chip-row {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip { flex-shrink: 0; }
+    .chat-compose input { font-size: 16px; height: 42px; }
+
+    /* 手机端表单与筛选防挤压 + 16px 防 iOS 自动缩放 */
+    input[type="text"], input[type="number"], input[type="password"], select, textarea { font-size: 16px; }
+    .filter-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+    .filter-bar input[type="text"], .filter-bar button, .filter-bar #ds-count-label { grid-column: 1 / -1; width: 100% !important; }
+    .switch-grid { grid-template-columns: 1fr; }
+    .compare-panel { padding: var(--sp-4); }
+
+    /* 手机端表格支持舒适横向滚动 */
+    .table-wrap { margin: 0 calc(var(--sp-4) * -1); padding: 0 var(--sp-4); -webkit-overflow-scrolling: touch; }
+    table { min-width: 620px; }
+
+    /* 手机端详情抽屉自动变成底部拉起半屏 Sheet */
+    .overlay-mask { align-items: flex-end; }
+    .drawer {
+      width: 100%;
+      max-width: 100%;
+      height: 88dvh;
+      border-left: none;
+      border-top: 1px solid var(--frosted-border);
+      border-radius: 22px 22px 0 0;
+      padding: var(--sp-4) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* 手机端设置浮窗居中 */
+    .settings-popover {
+      top: calc(58px + env(safe-area-inset-top, 0px));
+      left: var(--sp-3);
+      right: var(--sp-3);
+      width: auto;
+      max-width: none;
+    }
   }
 </style>
 </head>
@@ -830,10 +981,26 @@
     </div>
   </aside>
 
+  <!-- 移动端顶部毛玻璃栏（仅 <860px 生效） -->
+  <header class="mobile-header">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="brand-mark" style="width:28px;height:28px;border-radius:8px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+      </div>
+      <div>
+        <div style="font-size:14px;font-weight:700;line-height:1.2;">导购可见性助手</div>
+        <div style="font-size:10.5px;color:var(--text-3);">300条 · v1.2 评测工作台</div>
+      </div>
+    </div>
+    <button class="lg-btn lg-rim ico-btn" title="外观与大模型设置" onclick="toggleSettings()" aria-label="设置">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
   <!-- 右侧主工作区 -->
   <main class="main">
-    <!-- 顶部全局操作栏：6步闭环条 + 右上角低调设置图标 -->
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3);">
+    <!-- 顶部全局操作栏：桌面端显示 -->
+    <div class="desktop-top-meta" style="display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3);">
       <div style="font-size:12px;color:var(--text-3);display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;">
         <span class="tag t-sky">DS-v2.0 · 300条 / 6类目</span>
         <span>60% 正常 · 30% 疑问 · 10% 异常</span>
@@ -1225,6 +1392,34 @@
       </div>
     </section>
   </main>
+
+  <!-- 移动端底部悬浮表镜液态玻璃胶囊 Tab Bar（仅 <860px 生效） -->
+  <nav class="mobile-tabbar lg-rim" aria-label="主导航">
+    <div class="m-tab active" data-tab="agent" onclick="switchTab('agent')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>助手</span>
+    </div>
+    <div class="m-tab" data-tab="checkup" onclick="switchTab('checkup')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+      <span>体检</span>
+    </div>
+    <div class="m-tab" data-tab="standards" onclick="switchTab('standards')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span>标准</span>
+    </div>
+    <div class="m-tab" data-tab="evaluate" onclick="switchTab('evaluate')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span>迭代</span>
+    </div>
+    <div class="m-tab" data-tab="audit" onclick="switchTab('audit')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+      <span>抽查</span>
+    </div>
+    <div class="m-tab" data-tab="dataset" onclick="switchTab('dataset')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      <span>数据</span>
+    </div>
+  </nav>
 </div>
 
 <!-- 右上角低调设置浮窗（外观切换 + 无障碍降透 + 可选真大模型配置） -->
@@ -1351,7 +1546,7 @@ function routeTag(r, conf) {
 function pct(x) { return x == null ? "—" : (x * 100).toFixed(1) + "%"; }
 
 function switchTab(tab) {
-  document.querySelectorAll(".nav-item").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
+  document.querySelectorAll(".nav-item, .m-tab").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
   document.querySelectorAll(".tab-panel").forEach((el) => el.classList.toggle("active", el.id === "tab-" + tab));
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
