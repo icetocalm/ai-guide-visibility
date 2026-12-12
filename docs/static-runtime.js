@@ -486,7 +486,15 @@
       followUps = ["扮演消费者：帮我挑 500 以内露营防水冲锋衣", "对比 S238 和 S265", "帮我写一条露营冲锋衣好卖点"];
     }
 
-    return { outline, summary, blocks, reply: summary || reply, action_tab: tab, mentioned_sids: sidsOut, follow_ups: followUps, session_ctx: ctx };
+    /* 精简：去掉步骤大纲与冗余建议块，每个列表最多 3 条，保证一屏内一次读完 */
+    const lean = (blocks || [])
+      .filter((b) => b.type !== "advice" && b.type !== "metrics" || (b.type === "metrics" && (blocks || []).length <= 1))
+      .slice(0, 2)
+      .map((b) => (b.type === "list" ? Object.assign({}, b, { items: (b.items || []).slice(0, 3).map((t) => String(t).slice(0, 46)) })
+        : b.type === "compare" ? Object.assign({}, b, { items: (b.items || []).map((c) => Object.assign({}, c, { points: (c.points || []).slice(0, 3).map((t) => String(t).slice(0, 30)) })) })
+        : b));
+    const shortSummary = String(summary || reply || "").slice(0, 90);
+    return { outline: [], summary: shortSummary, blocks: lean, reply: shortSummary, action_tab: tab, mentioned_sids: sidsOut.slice(0, 4), follow_ups: followUps.slice(0, 3), session_ctx: ctx };
   }
 
   /* 拦截 /api/* ：如果真实本地服务在线优先走真后端，否则无缝走静态引擎 */

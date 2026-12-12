@@ -1929,15 +1929,16 @@ async function sendChat(preset) {
   box.scrollTop = box.scrollHeight;
   CHAT_HISTORY.push({ role: "user", content: text });
 
-  /* 阶段 1：轻量加载中提示 */
+  /* 单次加载：先显示一个加载状态，数据回来后一次性渲染完整答案 */
   const msgEl = document.createElement("div");
   msgEl.className = "msg bot";
-  mountHtml(msgEl, `<div class="ai-loading-row"><span class="spin-ring"></span><span>正在整理处理步骤…</span></div>`);
+  mountHtml(msgEl, `<div class="ai-loading-row"><span class="spin-ring"></span><span>正在为你整理…</span></div>`);
   box.appendChild(msgEl);
   box.scrollTop = box.scrollHeight;
 
-  const [data] = await Promise.all([
-    fetch("/api/chat", {
+  let data;
+  try {
+    const resp = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -1947,51 +1948,17 @@ async function sendChat(preset) {
         session_ctx: SESSION_CTX,
         llm_config: getLlmConfig(),
       }),
-    }).then((r) => r.json()),
-    sleep(220),
-  ]);
+    });
+    data = await resp.json();
+  } catch (e) {
+    mountHtml(msgEl, `<div style="font-size:13px;color:var(--rose);">网络开小差了，请再试一次。</div>`);
+    return;
+  }
 
   SESSION_CTX = data.session_ctx || SESSION_CTX;
   CHAT_HISTORY.push({ role: "assistant", content: data.summary || data.reply || "" });
-
-  /* 阶段 2：先呈现步骤大纲，再逐条平滑加载完成 */
-  const outline = Array.isArray(data.outline) ? data.outline : [];
-  if (outline.length) {
-    mountHtml(msgEl, `
-      <div class="outline-box">
-        <div class="outline-head"><span>处理步骤</span><span class="ot-state">加载中…</span></div>
-        <div class="ot-list">
-          ${outline.map((st, idx) => `
-            <div class="outline-item" data-step-idx="${idx}">
-              <span class="step-ico">${idx + 1}</span>
-              <span>${escHtml(st)}</span>
-            </div>
-          `).join("")}
-        </div>
-      </div>
-      <div class="ans-slot"></div>
-    `);
-    box.scrollTop = box.scrollHeight;
-
-    const rows = msgEl.querySelectorAll(".outline-item");
-    for (let i = 0; i < rows.length; i++) {
-      rows[i].classList.add("running");
-      mountHtml(rows[i].querySelector(".step-ico"), `<span class="spin-ring" style="width:11px;height:11px;border-width:1.8px;"></span>`);
-      await sleep(260);
-      rows[i].classList.remove("running");
-      rows[i].classList.add("done");
-      rows[i].querySelector(".step-ico").textContent = "✓";
-    }
-    const stLbl = msgEl.querySelector(".ot-state");
-    if (stLbl) stLbl.textContent = "已完成";
-
-    /* 阶段 3：平滑展现最终清晰答案卡片 */
-    mountHtml(msgEl.querySelector(".ans-slot"), renderAnswerBlocksHtml(data));
-    box.scrollTop = box.scrollHeight;
-  } else {
-    mountHtml(msgEl, renderAnswerBlocksHtml(data));
-    box.scrollTop = box.scrollHeight;
-  }
+  mountHtml(msgEl, renderAnswerBlocksHtml(data));
+  box.scrollTop = box.scrollHeight;
 }
 
 /* ==================== TAB 2: 商品体检 ==================== */
