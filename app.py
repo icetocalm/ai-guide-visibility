@@ -17,6 +17,41 @@ from core.sampler import audit_summary, draw_sample, reset_audits, upsert_audit
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(BASE_DIR, "web")
 SKILLS_DIR = os.path.join(BASE_DIR, "skills")
+LLM_LOCAL_PATH = os.path.join(BASE_DIR, "data", "llm_local.json")
+
+
+def _load_local_llm():
+    if not os.path.exists(LLM_LOCAL_PATH):
+        return {}
+    try:
+        with open(LLM_LOCAL_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _save_local_llm(cfg):
+    os.makedirs(os.path.dirname(LLM_LOCAL_PATH), exist_ok=True)
+    cur = _load_local_llm()
+    if cfg.get("base_url") is not None:
+        cur["base_url"] = cfg["base_url"].strip()
+    if cfg.get("model") is not None:
+        cur["model"] = cfg["model"].strip()
+    if cfg.get("api_key"):
+        cur["api_key"] = cfg["api_key"].strip()
+    with open(LLM_LOCAL_PATH, "w", encoding="utf-8") as f:
+        json.dump(cur, f, ensure_ascii=False, indent=2)
+    return cur
+
+
+def _public_llm_status():
+    c = _load_local_llm()
+    return {
+        "has_local_key": bool(c.get("api_key")),
+        "base_url": c.get("base_url", ""),
+        "model": c.get("model", ""),
+        "ready": bool(c.get("api_key") and c.get("model")),
+    }
 
 
 def _read_skills():
@@ -83,6 +118,7 @@ class Handler(BaseHTTPRequestHandler):
                 "demo_products": DEMO_PRODUCTS,
                 "demo_default": demo_default,
                 "skills": _read_skills(),
+                "llm_status": _public_llm_status(),
             })
 
         if path == "/api/audit/summary":
@@ -104,14 +140,25 @@ class Handler(BaseHTTPRequestHandler):
         ds = load_dataset()
 
         if path == "/api/chat":
+            req_llm = payload.get("llm_config") or {}
+            local_llm = _load_local_llm()
+            merged_llm = {
+                "base_url": req_llm.get("base_url") or local_llm.get("base_url") or "",
+                "model": req_llm.get("model") or local_llm.get("model") or "",
+                "api_key": req_llm.get("api_key") or local_llm.get("api_key") or "",
+            }
             res = agent_chat(
                 payload.get("message", ""),
                 version=payload.get("version", "v1.2"),
                 history=payload.get("history"),
                 session_ctx=payload.get("session_ctx"),
-                llm_config=payload.get("llm_config"),
+                llm_config=merged_llm if merged_llm.get("api_key") else None,
             )
             return self._send_json(res)
+
+        if path == "/api/llm/config":
+            _save_local_llm(payload)
+            return self._send_json(_public_llm_status())
 
         if path == "/api/diagnose":
             res = run_demo_comparison(

@@ -476,47 +476,141 @@ def _simulate_consumer_shopping(ds, msg, ent):
     return keywords, ranked[:3], filtered_out[:3]
 
 
-def _optional_llm_enhance(llm_config, user_msg, grounding_text, history):
-    """如果用户在设置中配置了 OpenAI 兼容 API（如通义千问/DeepSeek/OpenAI），用真实 LLM 基于精准工具结果生成回答。"""
-    if not llm_config or not llm_config.get("api_key"):
-        return None
-    base_url = (llm_config.get("base_url") or "https://dashscope.aliyuncs.com/compatible-mode/v1").rstrip("/")
-    model = llm_config.get("model") or "qwen-plus"
+def _call_llm(llm_config, user_msg, grounding_text, history):
+    """调用 OpenAI 兼容大模型：有工具事实时严守 Grounding，无特定场景命中时自由智能对话。"""
+    if not llm_config or not llm_config.get("api_key") or not llm_config.get("model"):
+        return None, "missing_config"
+    base_url = (llm_config.get("base_url") or "https://ark.cn-beijing.volces.com/api/v3").rstrip("/")
+    model = llm_config["model"].strip()
     api_key = llm_config["api_key"].strip()
 
-    messages = [
-        {
-            "role": "system",
-            "content": (
-                "你是电商「AI 导购可见性助手 Agent」，专注对话式购物的商家可见性诊断与评测闭环。"
-                "严格遵守 data-analysis 契约与 llm-as-judge 原则：\n"
-                "1. 结论先行（Conclusion First）：第一句直接给核心判断，禁止空话套话；\n"
-                "2. 数据诚实（Zero Metrics Hallucination）：所有数字、样本编号、百分比必须 100% 来自下方【工具实时查询结果】，严禁编造；\n"
-                "3. 多想一步（Think One Step Ahead）：主动指出隐藏风险与按优先级排序的可执行建议。\n"
-                "使用简体中文输出。"
-            ),
-        }
-    ]
-    for h in (history or [])[-4:]:
-        if h.get("role") in ("user", "assistant") and h.get("content"):
-            messages.append({"role": h["role"], "content": str(h["content"])[:500]})
-    messages.append({
-        "role": "user",
-        "content": f"用户提问：{user_msg}\n\n【工具实时查询结果（单一事实来源）】：\n{grounding_text}\n\n请基于以上真实事实给出高水准、有洞察力的回答：",
-    })
+    if grounding_text:
+        sys_prompt = (
+            "你是电商「AI 导购可见性助手」，专注对话式购物推荐诊断、商品优化与 AI 评测闭环。"
+            "必须严格基于下方【工具实时查询结果】回答，禁止编造不存在的数字或样本编号。"
+            "结论先行、精炼自然、使用简体中文。"
+        )
+        user_payload = f"用户提问：{user_msg}\n\n【工具实时查询结果】：\n{grounding_text}\n\n请基于事实给出自然、清晰、有洞察的回复："
+    else:
+        sys_prompt = (
+            "你是电商「AI 导购可见性助手」，既懂淘宝/天猫等电商运营、选品、定价、大促规则、文案合规，也精通大模型评测（Benchmark、LLM-as-a-Judge、幻觉治理、Badcase 归因），同时能友好自然地回答用户的任何开放问题。"
+            "回答精炼直接、结论先行、避免套话，使用简体中文。"
+        )
+        user_payload = user_msg
 
-    req_body = json.dumps({"model": model, "messages": messages, "temperature": 0.3, "max_tokens": 700}).encode("utf-8")
+    messages = [{"role": "system", "content": sys_prompt}]
+    for h in (history or [])[-6:]:
+        if h.get("role") in ("user", "assistant") and h.get("content"):
+            messages.append({"role": h["role"], "content": str(h["content"])[:600]})
+    messages.append({"role": "user", "content": user_payload})
+
+    req_body = json.dumps({"model": model, "messages": messages, "temperature": 0.45, "max_tokens": 900}).encode("utf-8")
     req = urllib.request.Request(
         f"{base_url}/chat/completions",
         data=req_body,
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=18) as resp:
+        with urllib.request.urlopen(req, timeout=20) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-            return data["choices"][0]["message"]["content"].strip()
-    except Exception:
-        return None
+            return data["choices"][0]["message"]["content"].strip(), None
+    except urllib.error.HTTPError as e:
+        return None, f"HTTP {e.code}: {e.read().decode('utf-8', 'ignore')[:120]}"
+    except Exception as e:
+        return None, str(e)[:120]
+
+
+def _local_open_answer(msg, ds, version):
+    """未接通外部大模型时的本地智能开放问答：覆盖文案合规、排行查询、电商运营、评测方法论与全库检索，绝不死板复读菜单。"""
+    rep = evaluate_version(ds, version=version)
+
+    # A. 开放排行/对比类查询（哪类目最好/最差/最高分/最低分/最贵/最便宜）
+    if any(k in msg for k in ("哪类", "哪个类目", "最好", "最差", "排名", "排行", "统计", "分布", "占比")):
+        cat_rows = sorted(rep["by_category"].items(), key=lambda kv: (-kv[1]["verdict_acc"], -kv[1]["total"]))
+        lines = ["### 6 大类目 v1.2 评测表现排行"]
+        for i, (cat, st) in enumerate(cat_rows, 1):
+            lines.append(f"{i}. **{cat}**：准确率 **{st['verdict_acc']*100:.1f}%**（{st['verdict_correct']}/{st['total']} 条）")
+        lines.append("\n残余误差主要集中在含「送礼性别冲突」的 6 条样本（`S265–S270`），均已被低置信度路由拦截。")
+        return (
+            ["Skill ② 全库排行统计"],
+            [{"type": "tool", "title": "call skill2.rank_by_category()", "detail": "聚合 300 条样本的 6 类目表现"}],
+            "\n".join(lines), "evaluate", ["S265", "S266", "S267"],
+            ["分析户外服饰高发问题", "看看 S265 为什么被拦截"],
+        )
+
+    # B. 帮写商品卖点 / 主图文案 / 广告法合规检测
+    if any(k in msg for k in ("写文案", "文案", "卖点", "标题", "主图", "合规", "违禁词", "广告法", "极限词")):
+        hit_ext = [w for w in S.EXTREME_BASE + S.EXTREME_EXT if w in msg]
+        if hit_ext:
+            clean = msg
+            for w in hit_ext:
+                clean = clean.replace(w, "")
+            reply = (
+                f"### 广告法合规检测：发现 {len(hit_ext)} 处极限词\n"
+                f"- **命中违禁词**：`{'、'.join(hit_ext)}`（命中即触发 P06 一票否决，会被 AI 导购降权过滤）。\n"
+                f"- **改写原则**：删掉绝对化修饰，替换为**可验证参数 + 具体使用场景**（例如将“全网第一防水”改为“实测 10000mm 压胶防水 · 露营防风”）。"
+            )
+        else:
+            reply = (
+                "### 高可见性商品标题 / 卖点结构公式\n"
+                "想让商品被 AI 导购精准召回，标题与详情前屏建议按 **`核心品类 + 可验证硬参数 + 使用场景 + 目标人群`** 编写：\n"
+                "- **示例（户外）**：`三合一防风防水冲锋衣｜10000mm全压胶｜周末露营/徒步｜男女同款`\n"
+                "- **示例（美妆）**：`氨基酸温和洁面乳 120ml｜无香精无酒精｜敏感肌/干皮秋冬补水`\n"
+                "- **避坑**：切勿把核心参数只做在图片角标里（P03），也不要使用 `TOP1 / 最 / 第一 / 绝对` 等极限词（P06）。"
+            )
+        return (
+            ["Skill ① 合规与文案顾问"],
+            [{"type": "thought", "title": "识别文案/合规咨询", "detail": "对照广告法词库与 AI 导购语义召回规则生成建议"}],
+            reply, "checkup", [],
+            ["体验商品一键体检修复", "查看 11 类问题归因清单"],
+        )
+
+    # C. 电商运营开放问答（大促/退货率/全站推/ROI/定价/利润）
+    if any(k in msg for k in ("大促", "双11", "双12", "满减", "立减", "退货", "全站推", "roi", "ROI", "利润", "定价", "转化", "流量")):
+        reply = (
+            "### 电商经营与 AI 导购协同建议\n"
+            "- **流量逻辑变化**：付费买量（如全站推广）成本攀升且高退货率易吞噬毛利；完善商品结构化属性与真实场景语料，是在 AI 万能搜/导购入口低成本获取精准自然流量的关键。\n"
+            "- **降退货 + 提可见双赢**：消除「标题材质夸大（P02）」「防泼水冒充防水（降级词）」「尺码/肤质不写清（P01）」既能减少货不对板退货，又能提升 AI 导购推荐置信度。\n"
+            "- **大促价格合规**：避免先涨后降（划线价超 30 天最低价 2 倍触发 P07），AI 比价助手会直接过滤虚高划线价商品。"
+        )
+        return (
+            ["电商导购经营顾问"],
+            [{"type": "thought", "title": "结合电商经营语境回答", "detail": "关联退货率、大促价格合规与 AI 自然流量逻辑"}],
+            reply, "checkup", ["S256", "S238"],
+            ["扮演消费者：帮我挑 500 以内露营防水冲锋衣", "对比 S238 和 S265"],
+        )
+
+    # D. 通用语义检索 300 条商品库 + 智能兜底
+    tokens = [w for w in re.findall(r"[\u4e00-\u9fa5A-Za-z0-9]{2,}", msg) if w not in ("什么", "怎么", "如何", "可以", "帮我", "一下", "请问", "这个", "那个", "为什么")]
+    hits = []
+    for item in ds:
+        blob = f"{item['query']['text']} {item['product']['title']} {item['sub_type']} {item['product']['category']} {item['gold']['note']}"
+        score = sum(1 for t in tokens if t in blob)
+        if score > 0:
+            hits.append((score, item))
+    hits.sort(key=lambda x: -x[0])
+
+    if hits:
+        top3 = [x[1] for x in hits[:3]]
+        sids = [x["id"] for x in top3]
+        lines = [f"在 300 条导购数据中为你检索到最相关的 **{len(hits)}** 条记录，先看前 3 条："]
+        for it in top3:
+            lines.append(f"- **`{it['id']}`**（{it['product']['category']} · {it['sub_type']}）：{it['product']['title'] or '[空标题]'} — {it['gold']['note']}")
+        lines.append("\n如需更开放的通用对话与自由创作，可在右上角设置中补全外部大模型的 `Base URL` 与 `Model` 名称（你的 API Key 已保存在本机私有配置中）。")
+        return (
+            ["全库语义检索"],
+            [{"type": "tool", "title": f"call search_dataset(keywords={tokens[:4]})", "detail": f"命中 {len(hits)} 条相关记录"}],
+            "\n".join(lines), "dataset", sids,
+            [f"深度诊断 {sids[0]}", "6 大类目准确率排行", "扮演消费者挑 500 以内露营冲锋衣"],
+        )
+
+    return (
+        ["AI 导购助手"],
+        [{"type": "thought", "title": "开放问题理解", "detail": "当前为本地离线推理模式；补全外部大模型 Base URL 与 Model 后可支持任意开放话题自由对话"}],
+        f"收到你的问题：「{msg}」。\n\n我当前正在**本地离线模式**运行（你提供的 API Key 已存放在本机私有配置，只需在右上角设置补填对应的 **Base URL** 和 **模型名称**，即可解锁全开放智能对话）。\n\n在本地模式下，我可以直接帮你做：**300 条数据任意维度分析、样本深度归因与对比、消费者模拟挑品、商品合规改写与体检、随机抽查与自动预验收**。",
+        "agent", [],
+        ["6 大类目准确率排行", "帮我写一条露营冲锋衣高可见性标题", "扮演消费者：帮我挑 500 以内露营防水冲锋衣"],
+    )
 
 
 def agent_chat(message, version="v1.2", history=None, session_ctx=None, llm_config=None):
@@ -787,25 +881,30 @@ def agent_chat(message, version="v1.2", history=None, session_ctx=None, llm_conf
         follow_ups = ["跑一遍 300 条数据集评测看迭代效果", "按「数码配件」切片分析问题分布", "体检一款 65W 氮化镓快充头"]
 
     # -------------------------------------------------------------------------
-    # 默认：智能引导
+    # 默认：开放式智能对话（有真 LLM 时直接自由对话；否则走本地开放语义问答）
     # -------------------------------------------------------------------------
     else:
-        skills_used = ["Agent ReAct 总控（Skill ① / ② / ③ 就绪）"]
-        steps.append({"type": "thought", "title": "开放指令引导", "detail": "展示本 Agent 支持的动态数据分析、消费者导购模拟、商家体检与三 Skill 调度能力。"})
-        reply = (
-            "我是升级后的 **AI 导购可见性助手 Agent（ReAct + Tool Calling）**，连接了 **300 条 6 类目虚拟数据集（DS-v2.0）** 与三大 Skill。试试这样问我：\n"
-            "1. **动态数据分析**：「数码配件类目现在有哪些高发问题？」「S7 多轮场景准确率怎么样？」\n"
-            "2. **消费者模拟导购**：「扮演消费者：帮我挑 500 以内露营防水冲锋衣」（看谁进 Top 3、谁因藏图/违规被淘汰）\n"
-            "3. **商家自述体检**：「我卖一件 299 元的露营冲锋衣，写了全网第一，防水参数只在图片里，怎么改？」\n"
-            "4. **样本对比与抽查**：「对比 S238 和 S265」「从运动鞋服随机抽 5 条并看预验收报告」"
-        )
-        follow_ups = ["扮演消费者：帮我挑 500 以内露营防水冲锋衣", "数码配件类目现在有哪些高发问题？", "对比 S238 和 S265", "我卖一件 399 元冲锋衣，写了全网第一且防水只在图片里，帮我诊断"]
+        if llm_config and llm_config.get("api_key") and llm_config.get("model"):
+            llm_reply, llm_err = _call_llm(llm_config, msg, grounding_text="", history=history)
+            if llm_reply:
+                return {
+                    "skills_used": ["外部大模型自由对话"],
+                    "steps": [{"type": "tool", "title": f"call llm.chat({llm_config.get('model')})", "detail": "识别为开放问题，直连大模型自由回复"}],
+                    "reply": llm_reply,
+                    "used_llm": True,
+                    "action_tab": "agent",
+                    "mentioned_sids": [],
+                    "follow_ups": ["扮演消费者：帮我挑 500 以内露营防水冲锋衣", "6 大类目准确率排行", "对比 S238 和 S265"],
+                    "session_ctx": new_ctx,
+                }
+        skills_used, open_steps, reply, action_tab, mentioned_sids, follow_ups = _local_open_answer(msg, ds, version)
+        steps.extend(open_steps)
 
-    # 若用户配置了真 LLM Key，使用真 LLM 基于上述 Grounding 事实进一步生成自然回复
+    # 若命中特定工具场景且配置了可用外部大模型，使用真 LLM 基于工具事实 Grounding 生成更自然回答
     used_llm = False
-    if llm_config and llm_config.get("api_key"):
-        steps.append({"type": "tool", "title": f"call llm.enhance(model='{llm_config.get('model') or 'qwen-plus'}')", "detail": "以工具查询结果为唯一事实源（Grounding），调用真实大模型润色回答"})
-        enhanced = _optional_llm_enhance(llm_config, msg, reply, history)
+    if llm_config and llm_config.get("api_key") and llm_config.get("model"):
+        steps.append({"type": "tool", "title": f"call llm.enhance({llm_config.get('model')})", "detail": "以本地工具结果为事实源，由大模型自然生成"})
+        enhanced, _ = _call_llm(llm_config, msg, grounding_text=reply, history=history)
         if enhanced:
             reply = enhanced
             used_llm = True

@@ -418,29 +418,52 @@
       steps = [{ type: "thought", title: "运行商家商品体检与合规修复", detail: `载入 ${did} 对比修复前后可见率` }, { type: "tool", title: `call merchant.diagnose('${did}')`, detail: `${Math.round(d.before.visibility_rate * 100)}% → ${Math.round(d.after.visibility_rate * 100)}%` }];
       reply = `### 商品可见性体检结论\n「**${d.before.product.title}**」修复前可见率 **${Math.round(d.before.visibility_rate * 100)}%**（均分 ${d.before.avg_score}），执行 ${d.changes.length} 项合规整改后跃升至 **${Math.round(d.after.visibility_rate * 100)}%**（均分 **${d.after.avg_score}**）。\n- 关键改动：${d.changes.slice(0, 3).join("；")}`;
       followUps = ["前往商品体检修改字段实时测", "分析户外服饰类目高发问题"];
+    } else if (/哪类|排行|排名|最好|最差|分布/.test(msg)) {
+      skills = ["Skill ② 全库排行统计"]; tab = "evaluate";
+      const rows = Object.entries(ev12.by_category).sort((a, b) => b[1].verdict_acc - a[1].verdict_acc);
+      steps = [{ type: "tool", title: "call skill2.rank_by_category()", detail: "统计 300 条 6 类目表现" }];
+      reply = "### 6 大类目 v1.2 准确率排行\n" + rows.map(([c, st], i) => `${i + 1}. **${c}**：**${(st.verdict_acc * 100).toFixed(1)}%**（${st.verdict_correct}/${st.total}）`).join("\n");
+      followUps = ["分析户外服饰高发问题", "对比 S238 和 S265"];
+    } else if (/文案|卖点|标题|主图|合规|违禁词|广告法/.test(msg)) {
+      skills = ["Skill ① 合规与文案顾问"]; tab = "checkup";
+      const hit = S.extreme_base.concat(S.extreme_ext).filter((w) => msg.includes(w));
+      steps = [{ type: "thought", title: "文案合规与召回结构分析", detail: hit.length ? `检出极限词 ${hit.join("、")}` : "生成高可见性卖点结构" }];
+      reply = hit.length
+        ? `### 合规预警\n命中广告法极限词：\`${hit.join("、")}\`（触发 P06 一票否决），建议删去并改写为可验证参数 + 具体使用场景。`
+        : "### 高可见性标题/卖点公式\n**`核心品类 + 可验证硬参数 + 使用场景 + 目标人群`**\n- 户外示例：`三合一防风防水冲锋衣｜10000mm全压胶｜周末露营/徒步｜男女同款`\n- 避坑：切勿把核心参数只藏在图片角标（P03），也不要用 `TOP1 / 最 / 第一` 等极限词（P06）。";
+      followUps = ["体验商品一键体检修复", "扮演消费者：帮我挑 500 以内露营防水冲锋衣"];
+    } else if (/大促|双11|双12|退货|全站推|roi|ROI|利润|定价/.test(msg)) {
+      skills = ["电商导购经营顾问"]; tab = "checkup";
+      steps = [{ type: "thought", title: "关联电商经营与导购可见性", detail: "分析大促价格真实性、退货率与自然流量协同" }];
+      reply = "### 电商经营与 AI 导购协同要点\n- **降退货 + 提可见**：消除材质夸大（P02）与降级词误导（防泼水≠防水），同时降低货不对板退货率并提升 AI 推荐权重。\n- **大促价格合规**：划线价超过近 30 天最低价 2 倍会触发 P07 红线，被 AI 比价助手直接过滤。";
+      followUps = ["体验商品一键体检修复", "6 大类目准确率排行"];
+    } else if (payload.llm_config && payload.llm_config.api_key && payload.llm_config.model) {
+      skills = ["外部大模型自由对话"]; tab = "agent";
+      steps = [{ type: "tool", title: `call llm.chat(${payload.llm_config.model})`, detail: "开放问题直连大模型自由回复" }];
+      reply = "";
     } else {
-      skills = ["Skill ② 300条全量评测与迭代引擎"]; tab = "evaluate";
+      skills = ["AI 导购助手"]; tab = "evaluate";
       const rt = ev12.routing;
-      sidsOut = ["S238", "S239", "S240", "S265"];
-      steps = [{ type: "thought", title: "汇总三版本演进与机审路由", detail: "读取 300 条 6 类目全量指标" }, { type: "tool", title: "call skill2.compare_versions()", detail: "v1.0 64.0% → v1.1 79.0% (9条回归) → v1.2 98.0%" }];
-      reply = `### DS-v2.0（300 条 · 6 类目）核心结论\n- **v1.0 → v1.1 → v1.2**：准确率 **64.0% → 79.0% → 98.0%**（标签 F1 **97.1%**）。\n- **v1.1 回归教训**：同义词过度泛化引发 **9 条跨类目降级词回归**（防泼水≠防水 / 提亮≠美白 / 被动隔音≠降噪），v1.2 用降级词黑名单清零回归。\n- **机审路由**：自动采纳 **${Math.round(rt.auto_rate * 100)}%**（采纳准确率 **100%**），残余 6 条盲区 100% 自动拦入人工复核队列。`;
-      followUps = ["对比 S238 和 S265", "扮演消费者：帮我挑 500 以内露营防水冲锋衣", "分析数码配件类目高发问题"];
+      sidsOut = ["S238", "S265"];
+      steps = [{ type: "thought", title: "开放问题检索", detail: "本地模式已结合 300 条评测与商品库响应" }];
+      reply = `收到你的问题：「${msg}」。\n当前为离线演示模式（可在右上角设置填入外部大模型 Base URL + Model + Key 解锁全开放对话）。\n当前库概况：300 条 6 类目数据集，v1.2 准确率 **98.0%**，自动采纳 **${Math.round(rt.auto_rate * 100)}%**（准确 100%）。`;
+      followUps = ["6 大类目准确率排行", "帮我写一条露营冲锋衣高可见性标题", "扮演消费者：帮我挑 500 以内露营防水冲锋衣"];
     }
 
     let usedLlm = false;
     const llm = payload.llm_config;
-    if (llm && llm.api_key) {
+    if (llm && llm.api_key && llm.model) {
       try {
-        const base = (llm.base_url || "https://dashscope.aliyuncs.com/compatible-mode/v1").replace(/\/$/, "");
+        const base = (llm.base_url || "https://ark.cn-beijing.volces.com/api/v3").replace(/\/$/, "");
         const r = await _origFetch(`${base}/chat/completions`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${llm.api_key.trim()}` },
           body: JSON.stringify({
-            model: llm.model || "qwen-plus",
-            temperature: 0.3,
+            model: llm.model.trim(),
+            temperature: 0.4,
             messages: [
-              { role: "system", content: "你是电商 AI 导购可见性助手，必须严格基于下方工具查询结果回答，结论先行、零数字幻觉、使用简体中文。" },
-              { role: "user", content: `问题：${msg}\n\n【工具真实结果】：\n${reply}` },
+              { role: "system", content: reply ? "你是电商 AI 导购可见性助手，必须严格基于下方工具结果回答，结论先行、零数字幻觉、简体中文。" : "你是电商 AI 导购可见性助手，精炼直接回答用户任意问题，简体中文。" },
+              { role: "user", content: reply ? `问题：${msg}\n\n【工具真实结果】：\n${reply}` : msg },
             ],
           }),
         });

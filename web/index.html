@@ -357,28 +357,66 @@
   }
   .top-actions { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 
-  /* 6 步流程导航条（安静 Z1 阅读小卡） */
+  /* 极简 6 步导航胶囊条（不堆解释文字，单行利落） */
   .pipeline-strip {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    display: flex;
+    align-items: center;
     gap: var(--sp-2);
-    margin-bottom: var(--sp-5);
+    margin-bottom: var(--sp-4);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
   }
+  .pipeline-strip::-webkit-scrollbar { display: none; }
   .pipe-step {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 var(--sp-3);
     background: var(--card-bg);
     border: 1px solid var(--card-border);
-    border-radius: 14px;
-    padding: var(--sp-3);
+    border-radius: var(--r-pill);
     cursor: pointer;
-    transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+    font-size: 12px;
+    color: var(--text-2);
+    font-weight: 500;
+    transition: border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
     user-select: none;
     touch-action: manipulation;
   }
-  .pipe-step:hover { transform: translateY(-1px); border-color: rgba(30, 111, 217, 0.28); }
-  .pipe-step:active { transform: scale(0.98); }
-  .pipe-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-3); font-weight: 500; }
-  .pipe-name { font-size: 13px; font-weight: 600; color: var(--text-1); margin-top: var(--sp-1); }
-  .pipe-desc { font-size: 11.5px; color: var(--text-3); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pipe-step:hover { border-color: rgba(30, 111, 217, 0.34); color: var(--sky); }
+  .pipe-step:active { transform: scale(0.97); }
+  .pipe-num { font-size: 11px; font-weight: 700; color: var(--sky); }
+
+  /* 独立纯净 AI 工作台容器 */
+  .ai-workspace {
+    max-width: 880px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 136px);
+    min-height: 500px;
+  }
+  .ai-ws-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--sp-3);
+    gap: var(--sp-2);
+  }
+  .ai-ws-card {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-card);
+    padding: var(--sp-4);
+    box-shadow: var(--card-shadow);
+  }
 
   /* Z1 安静内容阅读卡片（外松内紧，无塑料枕头） */
   .card {
@@ -510,8 +548,8 @@
   .bar-bg { height: 6px; background: var(--inner-tint-strong); border-radius: var(--r-pill); overflow: hidden; }
   .bar-fill { height: 100%; border-radius: var(--r-pill); transition: width 0.3s ease; }
 
-  /* Agent 对话工作区（ReAct 思考链可视化） */
-  .chat-shell { display: flex; flex-direction: column; height: 520px; }
+  /* Agent 对话工作区（沉浸式全高流） */
+  .chat-shell { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   .chat-stream {
     flex: 1;
     overflow-y: auto;
@@ -875,8 +913,10 @@
     .kpi-val { font-size: 24px; }
     .kpi-sub { font-size: 11px; }
 
-    /* 手机端聊天区和快捷芯片优化 */
-    .chat-shell { height: min(500px, calc(100dvh - 280px)); min-height: 360px; }
+    /* 手机端独立 AI 工作台全屏适配 */
+    .ai-workspace { height: calc(100dvh - 176px); min-height: 420px; }
+    .ai-ws-card { padding: var(--sp-3); border-radius: 16px; }
+    .chat-shell { flex: 1; min-height: 0; height: auto; }
     .msg { max-width: 94%; padding: var(--sp-3); font-size: 13px; }
     .chip-row {
       flex-wrap: nowrap;
@@ -1014,85 +1054,32 @@
     <!-- 6 步闭环条 -->
     <div class="pipeline-strip" id="pipeline-strip"></div>
 
-    <!-- ==================== TAB 1: 助手对话总控 ==================== -->
+    <!-- ==================== TAB 1: 纯净独立 AI 工作台 ==================== -->
     <section class="tab-panel active" id="tab-agent">
-      <div class="topbar">
-        <div>
-          <h1 class="page-title">AI 导购可见性助手</h1>
-          <div class="page-desc">面向对话式购物的商家可见性诊断与评测助手：支持消费者模拟召回、300 条数据集动态切片分析、样本横向对比及三项评测技能编排。</div>
-        </div>
-        <div class="top-actions">
-          <button class="lg-btn-accent lg-rim has-ico" onclick="switchTab('checkup')">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="transform:translateX(1px);"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            <span>体验商品体检</span>
-          </button>
-          <button class="lg-btn lg-rim" onclick="switchTab('evaluate')">查看迭代轨迹</button>
-        </div>
-      </div>
-
-      <!-- 主角数据区（Z1.5 唯一轻柔主角卡 + 3 个安静指标卡） -->
-      <div class="grid-4" id="agent-kpis"></div>
-
-      <div class="chat-layout">
-        <div class="card">
-          <div class="card-title">
-            <span class="card-title-left">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sky)" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-              <span>智能导购助手对话</span>
-            </span>
-            <div class="card-actions">
-              <span class="tag t-jade">支持多轮记忆与动态查询</span>
-              <button class="lg-btn lg-rim sm" onclick="clearChat()">新对话</button>
-            </div>
+      <div class="ai-workspace">
+        <div class="ai-ws-header">
+          <div style="display:flex;align-items:center;gap:var(--sp-2);">
+            <h1 class="page-title" style="font-size:20px;">AI 导购助手</h1>
+            <span class="tag t-jade" id="ws-engine-tag">智能模式</span>
           </div>
+          <button class="lg-btn lg-rim sm" onclick="clearChat()">新对话</button>
+        </div>
 
+        <div class="ai-ws-card">
           <div class="chat-shell">
             <div class="chat-stream" id="chat-messages"></div>
             <div class="chip-row" id="chat-quick-chips">
-              <button class="chip" onclick="sendChat('扮演消费者：帮我挑 500 以内露营防水冲锋衣')">扮演消费者挑冲锋衣</button>
-              <button class="chip" onclick="sendChat('数码配件类目现在有哪些高发问题？')">分析数码配件问题</button>
+              <button class="chip" onclick="sendChat('扮演消费者：帮我挑 500 以内露营防水冲锋衣')">模拟消费者挑冲锋衣</button>
+              <button class="chip" onclick="sendChat('数码配件类目现在有哪些高发问题？')">数码配件问题切片</button>
               <button class="chip" onclick="sendChat('对比 S238 和 S265')">对比 S238 与 S265</button>
-              <button class="chip" onclick="sendChat('我卖一件 399 元的露营冲锋衣，写了全网第一，防水参数只在图片里，怎么改？')">商家自述商品诊断</button>
-              <button class="chip" onclick="sendChat('从运动鞋服随机抽 5 条样本并看预验收报告')">运动鞋服抽查预验收</button>
-              <button class="chip" onclick="sendChat('v1.1 为什么会出现 9 条回归？')">复盘 v1.1 回归原因</button>
+              <button class="chip" onclick="sendChat('帮我写一条露营冲锋衣的高可见性标题和卖点')">写高可见性商品卖点</button>
             </div>
             <div class="chat-compose">
-              <input type="text" id="chat-input" placeholder="输入自然语言，如：S7多轮场景准确率如何 / 扮演消费者挑200以内敏感肌面霜 / 对比 S238 和 S239..." onkeydown="if(event.key==='Enter') sendChat()" />
+              <input type="text" id="chat-input" placeholder="输入任意问题，或查询样本、类目、选品、合规文案..." onkeydown="if(event.key==='Enter') sendChat()" />
               <button class="lg-btn-accent lg-rim has-ico" onclick="sendChat()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                 <span>发送</span>
               </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">助手能力与技能编排</div>
-          <div style="display:flex;flex-direction:column;gap:var(--sp-3);">
-            <div class="inner-well">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong style="font-size:13.5px;">Skill 1 · 评判标准与对齐</strong>
-                <button class="lg-btn lg-rim sm" onclick="switchTab('standards')">进入</button>
-              </div>
-              <div style="font-size:12.5px;color:var(--text-3);margin-top:4px;">9 大场景 × 6 大类目 × 11 类问题；单一配置自动派生人审手册与机审指令。</div>
-            </div>
-            <div class="inner-well">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong style="font-size:13.5px;">Skill 2 · 300 条评测与迭代</strong>
-                <button class="lg-btn lg-rim sm" onclick="switchTab('evaluate')">进入</button>
-              </div>
-              <div style="font-size:12.5px;color:var(--text-3);margin-top:4px;">30 条小样本试标、8 项规则开关实时重跑、跨类目回归复盘与 86% 自动采纳路由。</div>
-            </div>
-            <div class="inner-well">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong style="font-size:13.5px;">Skill 3 · 随机抽查与预验收</strong>
-                <button class="lg-btn lg-rim sm" onclick="switchTab('audit')">进入</button>
-              </div>
-              <div style="font-size:12.5px;color:var(--text-3);margin-top:4px;">按分层/类目/场景/复核队列抽样，算 Wilson 95% 置信区间并自动产出《预验收报告》。</div>
-            </div>
-            <div class="inner-well" style="background:var(--sky-soft);">
-              <div style="font-size:12.5px;font-weight:600;color:var(--sky);">支持接入真实大模型</div>
-              <div style="font-size:12px;color:var(--text-2);margin-top:4px;">点击右上角设置图标，可填入通义千问 / DeepSeek 等兼容 API Key。接入后，助手会先用本地工具查出 300 条真实事实，再交由大模型润色回答，零数据幻觉。</div>
             </div>
           </div>
         </div>
@@ -1102,10 +1089,7 @@
     <!-- ==================== TAB 2: 商家商品体检 ==================== -->
     <section class="tab-panel" id="tab-checkup">
       <div class="topbar">
-        <div>
-          <h1 class="page-title">商家商品可见性体检</h1>
-          <div class="page-desc">选择预置问题商品或直接编辑字段，模拟消费者向 AI 导购的多场景提问，对比合规修复前后的可见率与综合得分。</div>
-        </div>
+        <h1 class="page-title">商品可见性体检</h1>
       </div>
 
       <div class="card">
@@ -1169,11 +1153,8 @@
     <!-- ==================== TAB 3: SKILL 1 评判标准 ==================== -->
     <section class="tab-panel" id="tab-standards">
       <div class="topbar">
-        <div>
-          <h1 class="page-title">评判标准与人机同源对齐</h1>
-          <div class="page-desc">由同一份标准配置同步派生《人工标注手册》与《机审指令》，消除标准传递过程中的口径漂移。</div>
-        </div>
-        <button class="lg-btn lg-rim" onclick="openSkillModal('skill1')">查看 Skill 1 原文</button>
+        <h1 class="page-title">评判标准与人机对齐</h1>
+        <button class="lg-btn lg-rim sm" onclick="openSkillModal('skill1')">Skill 1 原文</button>
       </div>
 
       <div class="card">
@@ -1219,12 +1200,12 @@
     <!-- ==================== TAB 4: SKILL 2 评测与迭代 ==================== -->
     <section class="tab-panel" id="tab-evaluate">
       <div class="topbar">
-        <div>
-          <h1 class="page-title">300 条评测集迭代与机审路由</h1>
-          <div class="page-desc">基于 DS-v2.0（180 正常 / 90 疑问 / 30 异常）的 30 条试标校准、三版本演进回归分析、高置信度自动采纳与全局 Badcase 聚类。</div>
-        </div>
-        <button class="lg-btn lg-rim" onclick="openSkillModal('skill2')">查看 Skill 2 原文</button>
+        <h1 class="page-title">评测迭代与机审路由</h1>
+        <button class="lg-btn lg-rim sm" onclick="openSkillModal('skill2')">Skill 2 原文</button>
       </div>
+
+      <!-- 主角指标区归位至评测迭代板块 -->
+      <div class="grid-4" id="agent-kpis"></div>
 
       <div class="grid-3" id="version-cards"></div>
 
@@ -1277,14 +1258,11 @@
     <!-- ==================== TAB 5: SKILL 3 抽查验收 ==================== -->
     <section class="tab-panel" id="tab-audit">
       <div class="topbar">
-        <div>
-          <h1 class="page-title">多维随机抽查与自动预验收</h1>
-          <div class="page-desc">按任意分层、类目、场景或低置信度队列抽取样本人工复核，实时计算 Wilson 95% 置信区间并由验收 Agent 二次质检输出《预验收报告》。</div>
-        </div>
+        <h1 class="page-title">随机抽查与自动预验收</h1>
         <div class="top-actions">
-          <button class="lg-btn lg-rim sm" onclick="openSkillModal('skill3')">查看 Skill 3 原文</button>
-          <button class="lg-btn lg-rim sm" onclick="resetAuditRecords(false)">恢复 15 条示范记录</button>
-          <button class="lg-btn-rose lg-rim sm" onclick="resetAuditRecords(true)">清空重抽</button>
+          <button class="lg-btn lg-rim sm" onclick="openSkillModal('skill3')">Skill 3 原文</button>
+          <button class="lg-btn lg-rim sm" onclick="resetAuditRecords(false)">恢复 15 条示范</button>
+          <button class="lg-btn-rose lg-rim sm" onclick="resetAuditRecords(true)">清空</button>
         </div>
       </div>
 
@@ -1343,10 +1321,7 @@
     <!-- ==================== TAB 6: 全量 300 条数据集 ==================== -->
     <section class="tab-panel" id="tab-dataset">
       <div class="topbar">
-        <div>
-          <h1 class="page-title">全量虚拟数据集（DS-v2.0 · 300 条）</h1>
-          <div class="page-desc">覆盖 6 大类目与 9 大场景：180 条正常（S001–S180）+ 90 条疑问（S181–S270）+ 30 条异常（S271–S300）。点击任意行查看三版本对比与完整推理链。</div>
-        </div>
+        <h1 class="page-title">全量数据集 · DS-v2.0</h1>
       </div>
 
       <div class="card">
@@ -1439,15 +1414,15 @@
     <span>降低透明度（实底模式）</span>
     <input type="checkbox" id="reduce-trans-toggle" onchange="setReduceTransparency(this.checked)" />
   </div>
-  <div style="font-size:12.5px;font-weight:600;margin-bottom:var(--sp-2);">可选：接入外部大模型（OpenAI 兼容）</div>
-  <div style="font-size:11.5px;color:var(--text-3);margin-bottom:var(--sp-2);">留空即使用内置本地 ReAct 引擎；填写后以本地 300 条工具结果做事实锚点，调用真模型回答。</div>
+  <div style="font-size:12.5px;font-weight:600;margin-bottom:var(--sp-2);">外部大模型接口（OpenAI 兼容）</div>
+  <div id="llm-local-hint" style="font-size:11.5px;color:var(--text-3);margin-bottom:var(--sp-2);"></div>
   <div style="display:flex;flex-direction:column;gap:var(--sp-2);">
-    <input type="text" id="llm-base" placeholder="Base URL（默认通义 DashScope）" />
-    <input type="text" id="llm-model" placeholder="模型名（如 qwen-plus / deepseek-chat）" />
-    <input type="password" id="llm-key" placeholder="API Key（仅存本地浏览器）" />
+    <input type="text" id="llm-base" placeholder="Base URL（如 https://ark.cn-beijing.volces.com/api/v3）" />
+    <input type="text" id="llm-model" placeholder="Model / Endpoint ID（如 ep-xxx / qwen-plus）" />
+    <input type="password" id="llm-key" placeholder="API Key（留空则沿用本机配置）" />
     <div style="display:flex;justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-1);">
       <button class="lg-btn lg-rim sm" onclick="clearLlmConfig()">清除</button>
-      <button class="lg-btn-accent lg-rim sm" onclick="saveLlmConfig()">保存配置</button>
+      <button class="lg-btn-accent lg-rim sm" onclick="saveLlmConfig()">保存</button>
     </div>
   </div>
 </div>
@@ -1548,6 +1523,8 @@ function pct(x) { return x == null ? "—" : (x * 100).toFixed(1) + "%"; }
 function switchTab(tab) {
   document.querySelectorAll(".nav-item, .m-tab").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
   document.querySelectorAll(".tab-panel").forEach((el) => el.classList.toggle("active", el.id === "tab-" + tab));
+  const strip = document.getElementById("pipeline-strip");
+  if (strip) strip.style.display = tab === "agent" ? "none" : "flex";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 document.querySelectorAll(".nav-item").forEach((el) => {
@@ -1572,25 +1549,42 @@ function getLlmConfig() {
 }
 function refreshLlmBadge() {
   const cfg = getLlmConfig();
+  const st = (STATE && STATE.llm_status) || {};
   const el = document.getElementById("llm-mode-indicator");
-  if (cfg && cfg.api_key) {
-    el.textContent = "已接入大模型 · " + (cfg.model || "qwen-plus");
-    el.className = "tag t-jade";
+  const ws = document.getElementById("ws-engine-tag");
+  const hint = document.getElementById("llm-local-hint");
+  const activeModel = (cfg && cfg.api_key && cfg.model) ? cfg.model : (st.ready ? st.model : "");
+  if (activeModel) {
+    if (el) { el.textContent = "大模型 · " + activeModel; el.className = "tag t-jade"; }
+    if (ws) { ws.textContent = activeModel; ws.className = "tag t-jade"; }
   } else {
-    el.textContent = "本地 ReAct 推理引擎";
-    el.className = "tag t-slate";
+    if (el) { el.textContent = "本地 ReAct 引擎"; el.className = "tag t-slate"; }
+    if (ws) { ws.textContent = "ReAct 引擎"; ws.className = "tag t-sky"; }
+  }
+  if (hint) {
+    hint.textContent = st.has_local_key
+      ? (st.ready ? `本机已接入：${st.model}` : "本机已载入 API Key，补全 Base URL 与 Model 即可直连")
+      : "未配置时使用本地 ReAct 引擎";
   }
 }
-function saveLlmConfig() {
+async function saveLlmConfig() {
   const cfg = {
-    base_url: document.getElementById("llm-base").value.trim() || "https://dashscope.aliyuncs.com/compatible-mode/v1",
-    model: document.getElementById("llm-model").value.trim() || "qwen-plus",
+    base_url: document.getElementById("llm-base").value.trim(),
+    model: document.getElementById("llm-model").value.trim(),
     api_key: document.getElementById("llm-key").value.trim(),
   };
   localStorage.setItem("agv_llm", JSON.stringify(cfg));
+  try {
+    const r = await fetch("/api/llm/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cfg),
+    });
+    if (r.ok) STATE.llm_status = await r.json();
+  } catch {}
   refreshLlmBadge();
   toggleSettings();
-  toast(cfg.api_key ? "已保存外部大模型配置" : "已切回本地 ReAct 引擎");
+  toast(cfg.model ? "已保存模型配置" : "已切回本地 ReAct 引擎");
 }
 function clearLlmConfig() {
   localStorage.removeItem("agv_llm");
@@ -1621,8 +1615,14 @@ async function init() {
   bindPointerGlow(document);
   const res = await fetch("/api/bootstrap");
   STATE = await res.json();
+  if (STATE.llm_status && !document.getElementById("llm-base").value) {
+    document.getElementById("llm-base").value = STATE.llm_status.base_url || "";
+    document.getElementById("llm-model").value = STATE.llm_status.model || "";
+  }
+  refreshLlmBadge();
   populateSelects();
   renderPipelineStrip();
+  document.getElementById("pipeline-strip").style.display = "none";
   renderAgentHome();
   renderCheckupInit();
   renderStandards();
@@ -1643,10 +1643,9 @@ function populateSelects() {
 function renderPipelineStrip() {
   const tabMap = { plan: "standards", dataset: "dataset", calibrate: "evaluate", route: "evaluate", audit: "audit", closed_loop: "evaluate" };
   const html = STATE.standards.pipeline_stages.map((s) => `
-    <div class="pipe-step" onclick="switchTab('${escHtml(tabMap[s.id])}')">
-      <div class="pipe-head"><span>STEP ${Number(s.step)}</span><span class="tag t-sky">${escHtml(s.skill)}</span></div>
-      <div class="pipe-name">${escHtml(s.name)}</div>
-      <div class="pipe-desc">${escHtml(s.desc)}</div>
+    <div class="pipe-step" onclick="switchTab('${escHtml(tabMap[s.id])}')" title="${escHtml(s.desc)}">
+      <span class="pipe-num">0${Number(s.step)}</span>
+      <span>${escHtml(s.name)}</span>
     </div>
   `).join("");
   mountHtml(document.getElementById("pipeline-strip"), html);
@@ -1699,9 +1698,9 @@ function showWelcomeChat() {
   SESSION_CTX = {};
   mountHtml(document.getElementById("chat-messages"), "");
   appendBotMsg({
-    skills_used: ["ReAct 编排总控 · 3 Skills 就绪"],
-    steps: [{ type: "thought", title: "工作台就绪", detail: "已挂载 DS-v2.0（300 条 6 类目数据）、三版本评测引擎与多维随机抽查工具。" }],
-    reply: "你好！我已连接 **300 条虚拟电商数据集** 与三大评测技能。你可以让我扮演消费者模拟 AI 导购挑品、按任意类目或场景做实时切片分析、对比两条样本差异，或直接描述你的商品让我现场诊断。",
+    skills_used: ["AI 导购助手"],
+    steps: [],
+    reply: "直接提问即可——查样本、按类目分析、模拟消费者挑品、写合规卖点或任意开放问题都可以。",
     follow_ups: [],
   });
 }
