@@ -2991,7 +2991,7 @@ async function init() {
   renderEvaluation();
   renderAuditPanel();
   renderDatasetTable();
-  showWelcomeChat();
+  if (!CHAT_HISTORY.length) showWelcomeChat();
 }
 
 function populateSelects() {
