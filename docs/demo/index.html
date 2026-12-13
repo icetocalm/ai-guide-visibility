@@ -1172,7 +1172,7 @@
       <div style="font-size:12px;color:var(--text-3);display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;">
         <span class="tag t-sky">DS-v2.0 · 300条 / 6类目</span>
         <span>60% 正常 · 30% 疑问 · 10% 异常</span>
-        <span id="llm-mode-indicator" class="tag t-slate">本地 ReAct 引擎</span>
+        <span id="llm-mode-indicator" class="tag t-slate">DeepSeek V4.1 Flash</span>
       </div>
       <button class="lg-btn lg-rim ico-btn" title="外观与大模型设置" onclick="toggleSettings()" aria-label="设置">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
@@ -2841,17 +2841,8 @@
     <span>降低透明度（实底模式）</span>
     <input type="checkbox" id="reduce-trans-toggle" onchange="setReduceTransparency(this.checked)">
   </div>
-  <div style="font-size:12.5px;font-weight:600;margin-bottom:var(--sp-2);">外部大模型接口（OpenAI 兼容）</div>
-  <div id="llm-local-hint" style="font-size:11.5px;color:var(--text-3);margin-bottom:var(--sp-2);">未配置时使用本地 ReAct 引擎</div>
-  <div style="display:flex;flex-direction:column;gap:var(--sp-2);">
-    <input type="text" id="llm-base" placeholder="Base URL（如 https://ark.cn-beijing.volces.com/api/v3）">
-    <input type="text" id="llm-model" placeholder="Model / Endpoint ID（如 ep-xxx / qwen-plus）">
-    <input type="password" id="llm-key" placeholder="API Key（留空则沿用本机配置）">
-    <div style="display:flex;justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-1);">
-      <button class="lg-btn lg-rim sm" onclick="clearLlmConfig()">清除</button>
-      <button class="lg-btn-accent lg-rim sm" onclick="saveLlmConfig()">保存</button>
-    </div>
-  </div>
+  <strong>DeepSeek V4.1 Flash</strong>
+  <p style="font-size:13px;line-height:1.7;color:var(--text-2);">共享问答已开启，无需个人密钥。开放问答会将问题及近期对话发送给 DeepSeek。请勿输入隐私信息。全站每分钟 10 次，每天 200 次。</p>
 </div>
 
 <!-- 样本详情侧滑抽屉 -->
@@ -2866,7 +2857,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="./static-runtime.js"></script>
+<script src="./shared-runtime.js?v=1"></script>
 <script>
 let STATE = null;
 let CURRENT_DEMO = null;
@@ -2972,69 +2963,16 @@ function setReduceTransparency(val) {
   document.documentElement.setAttribute("data-reduce-transparency", val ? "true" : "false");
   localStorage.setItem("agv_reduce_trans", val ? "1" : "0");
 }
-function getLlmConfig() {
-  try { return JSON.parse(localStorage.getItem("agv_llm") || "null"); } catch { return null; }
+function refreshLlmBadge(){
+  const el=document.getElementById("llm-mode-indicator");
+  el.textContent="DeepSeek V4.1 Flash";el.className="tag t-jade";
 }
-function refreshLlmBadge() {
-  const cfg = getLlmConfig();
-  const st = (STATE && STATE.llm_status) || {};
-  const el = document.getElementById("llm-mode-indicator");
-  const ws = document.getElementById("ws-engine-tag");
-  const hint = document.getElementById("llm-local-hint");
-  const activeModel = (cfg && cfg.api_key && cfg.model) ? cfg.model : (st.ready ? st.model : "");
-  if (activeModel) {
-    if (el) { el.textContent = "大模型 · " + activeModel; el.className = "tag t-jade"; }
-    if (ws) { ws.textContent = activeModel; ws.className = "tag t-jade"; }
-  } else {
-    if (el) { el.textContent = "本地 ReAct 引擎"; el.className = "tag t-slate"; }
-    if (ws) { ws.textContent = "ReAct 引擎"; ws.className = "tag t-sky"; }
-  }
-  if (hint) {
-    hint.textContent = st.has_local_key
-      ? (st.ready ? `本机已接入：${st.model}` : "本机已载入 API Key，补全 Base URL 与 Model 即可直连")
-      : "未配置时使用本地 ReAct 引擎";
-  }
-}
-async function saveLlmConfig() {
-  const cfg = {
-    base_url: document.getElementById("llm-base").value.trim(),
-    model: document.getElementById("llm-model").value.trim(),
-    api_key: document.getElementById("llm-key").value.trim(),
-  };
-  localStorage.setItem("agv_llm", JSON.stringify(cfg));
-  try {
-    const r = await fetch("/api/llm/config", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(cfg),
-    });
-    if (r.ok) STATE.llm_status = await r.json();
-  } catch {}
-  refreshLlmBadge();
-  toggleSettings();
-  toast(cfg.model ? "已保存模型配置" : "已切回本地 ReAct 引擎");
-}
-function clearLlmConfig() {
-  localStorage.removeItem("agv_llm");
-  document.getElementById("llm-base").value = "";
-  document.getElementById("llm-model").value = "";
-  document.getElementById("llm-key").value = "";
-  refreshLlmBadge();
-  toast("已清除大模型配置");
-}
-
 function restorePreferences() {
   const t = localStorage.getItem("agv_theme");
   if (t) document.documentElement.setAttribute("data-theme", t);
   const rt = localStorage.getItem("agv_reduce_trans") === "1";
   document.getElementById("reduce-trans-toggle").checked = rt;
   if (rt) document.documentElement.setAttribute("data-reduce-transparency", "true");
-  const cfg = getLlmConfig();
-  if (cfg) {
-    document.getElementById("llm-base").value = cfg.base_url || "";
-    document.getElementById("llm-model").value = cfg.model || "";
-    document.getElementById("llm-key").value = cfg.api_key || "";
-  }
   refreshLlmBadge();
 }
 
@@ -3043,10 +2981,6 @@ async function init() {
   bindPointerGlow(document);
   const res = await fetch("/api/bootstrap");
   STATE = await res.json();
-  if (STATE.llm_status && !document.getElementById("llm-base").value) {
-    document.getElementById("llm-base").value = STATE.llm_status.base_url || "";
-    document.getElementById("llm-model").value = STATE.llm_status.model || "";
-  }
   refreshLlmBadge();
   populateSelects();
   renderPipelineStrip();
@@ -3248,7 +3182,7 @@ async function sendChat(preset) {
         version: "v1.2",
         history: CHAT_HISTORY.slice(-6),
         session_ctx: SESSION_CTX,
-        llm_config: getLlmConfig(),
+
       }),
     });
     data = await resp.json();
